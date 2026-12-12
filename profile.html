@@ -4,7 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="google" content="notranslate">
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>コンパス測量 縦断図作成ツール v1.2.6</title>
+    <title>コンパス測量 縦断図作成ツール v1.2.7</title>
+    <link rel="icon" type="image/svg+xml" href="./assets/favicon-DKD_Nneq.svg" />
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/encoding-japanese/2.0.0/encoding.min.js"></script>
     <style>
@@ -25,8 +26,18 @@
       .canvas-container:active {
         cursor: grabbing;
       }
-      #previewSvg {
-        /* will-change: transform; を削除しました。これでベクターとして再描画されます */
+      .mini-plan-container {
+        width: 100%;
+        height: 220px;
+        overflow: hidden;
+        background-color: #f8fafc;
+        position: relative;
+        cursor: grab;
+        touch-action: none;
+        user-select: none;
+      }
+      .mini-plan-container:active {
+        cursor: grabbing;
       }
       /* カスタムスクロールバー */
       ::-webkit-scrollbar {
@@ -43,65 +54,272 @@
       ::-webkit-scrollbar-thumb:hover {
         background: #555;
       }
+      .no-scrollbar::-webkit-scrollbar {
+        height: 4px;
+      }
       /* モーダル背景 */
-      #dataModal {
+      #dataModal,
+      #planPickerModal,
+      #miniPlanModal {
         background-color: rgba(0, 0, 0, 0.5);
       }
+      .editable-table td {
+        padding: 0;
+        border-right: 1px solid #e5e7eb;
+        border-bottom: 1px solid #e5e7eb;
+      }
+      .editable-table input[type="text"],
+      .editable-table input[type="number"] {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 4px;
+        border: none;
+        text-align: center;
+        background: transparent;
+      }
+      .editable-table input:focus {
+        outline: 1px solid #2563eb;
+        background: #fff;
+        z-index: 10;
+        position: relative;
+      }
+      .editable-table input[type="number"]::-webkit-inner-spin-button,
+      .editable-table input[type="number"]::-webkit-outer-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+      }
     </style>
-    <script type="module" crossorigin src="./assets/profile-Bu0Z_x8j.js"></script>
+    <script type="module" crossorigin src="./assets/profile-C9CY78KN.js"></script>
     <link rel="modulepreload" crossorigin href="./assets/modulepreload-polyfill-B5Qt9EMX.js">
   <link rel="manifest" href="./manifest.webmanifest"><script id="vite-plugin-pwa:register-sw" src="./registerSW.js"></script></head>
   <body class="text-gray-800">
-    <div class="w-full px-2 lg:px-4 py-4 flex flex-col h-screen">
-      <header class="mb-4">
-        <h1 class="text-2xl font-bold text-gray-900">
-          コンパス測量 縦断図作成ツール v1.2.6
+    <div class="w-full px-2 lg:px-4 py-3 flex flex-col h-screen">
+      <!-- ヘッダー -->
+      <header class="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h1 class="text-2xl font-bold text-gray-900">
+          コンパス測量 縦断図作成ツール v1.2.7
         </h1>
-        <p class="text-sm text-gray-600">
-          縮尺・用紙サイズ対応 / DXF・HTML作図 (完全ベクター表示)
-        </p>
+          <p class="text-xs text-gray-600">
+            縮尺・用紙サイズ対応 / 主線・枝線 自動切り分け / ミニ平面図・DXF作図
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span
+            id="planSourceBadge"
+            class="text-xs px-2 py-1 rounded bg-slate-200 text-slate-700 font-medium"
+          >
+            平面図データ未読込
+          </span>
+          <button
+            id="btnReloadPlan"
+            class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold py-1.5 px-3 rounded shadow flex items-center gap-1"
+            title="平面図側の最新データを取り込み直して自動切り分けします"
+          >
+            🔄 平面図から再取込
+          </button>
+          <button
+            id="btnResetSplit"
+            class="bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold py-1.5 px-3 rounded shadow flex items-center gap-1"
+            title="取り込んだ平面図データから主線・枝線を自動で切り分け直します"
+          >
+            ✨ 自動切り分けリセット
+          </button>
+        </div>
       </header>
 
-      <div class="flex flex-col lg:flex-row gap-4 flex-1 min-h-0">
-        <!-- 左側：設定パネル -->
+      <!-- 路線タブバー -->
+      <div
+        id="routeTabsContainer"
+        class="mb-3 bg-white rounded shadow-sm border border-gray-200 px-2 py-1.5 flex items-center gap-2"
+      >
         <div
-          class="w-full lg:w-[450px] bg-white p-4 rounded shadow flex flex-col gap-4 overflow-y-auto shrink-0"
+          id="routeTabsList"
+          class="flex items-center gap-1.5 overflow-x-auto no-scrollbar flex-1 py-0.5"
         >
-          <h2 class="font-bold text-lg border-b pb-2">設定パネル</h2>
+          <!-- 動的にタブが生成される -->
+        </div>
+        <button
+          id="btnAddRoute"
+          class="shrink-0 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-bold py-1 px-2.5 rounded flex items-center gap-1"
+          title="新しい枝線・別路線タブを追加します"
+        >
+          ＋ 路線を追加
+        </button>
+      </div>
 
-          <h2 class="font-bold text-lg border-b pb-2">測量データ</h2>
+      <div class="flex flex-col lg:flex-row gap-4 flex-1 min-h-0">
+        <!-- 左側：設定・路線編集パネル -->
+        <div
+          class="w-full lg:w-[460px] bg-white p-3 rounded shadow flex flex-col gap-3 overflow-y-auto shrink-0"
+        >
+          <!-- ミニ平面図（路線ピッカー） -->
+          <div id="miniPlanSection" class="border border-gray-200 rounded-md overflow-hidden bg-slate-50 shrink-0">
+            <div class="flex items-center justify-between px-2.5 py-1.5 bg-slate-100 border-b border-gray-200">
+              <div class="flex items-center gap-1.5">
+                <span class="font-bold text-xs text-slate-800">🗺️ ミニ平面図（路線ピッカー）</span>
+                <span
+                  id="miniPlanRouteLabel"
+                  class="text-[11px] px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 font-semibold"
+                ></span>
+              </div>
+              <div class="flex items-center gap-1">
+                <button
+                  id="btnExpandMiniPlan"
+                  class="text-xs px-1.5 py-0.5 rounded bg-white border border-gray-300 hover:bg-gray-100 text-gray-700"
+                  title="ミニ平面図を大きく表示して選択"
+                >
+                  ⤢ 拡大
+                </button>
+                <button
+                  id="btnToggleMiniPlan"
+                  class="text-xs px-1.5 py-0.5 rounded bg-white border border-gray-300 hover:bg-gray-100 text-gray-700"
+                  title="折りたたみ / 展開"
+                >
+                  ▼
+                </button>
+              </div>
+            </div>
+
+            <div id="miniPlanBody" class="p-2 flex flex-col gap-1.5">
+              <div class="flex flex-wrap items-center justify-between gap-1">
+                <div class="flex items-center gap-1">
+                  <button
+                    id="btnMiniModePath"
+                    class="text-[11px] font-bold px-2 py-1 rounded border bg-blue-600 text-white border-blue-600"
+                    title="測点を2つクリックして間の経路を一括抽出"
+                  >
+                    📍 2点ルート抽出
+                  </button>
+                  <button
+                    id="btnMiniModeEdge"
+                    class="text-[11px] font-bold px-2 py-1 rounded border bg-white text-gray-700 border-gray-300 hover:bg-gray-100"
+                    title="測線をクリックしてこの路線に追加／除外"
+                  >
+                    ✏️ 区間クリック
+                  </button>
+                </div>
+                <div class="flex items-center gap-1">
+                  <select
+                    id="selPathApplyMode"
+                    class="text-[11px] border border-gray-300 rounded px-1 py-0.5 bg-white text-gray-700"
+                    title="2点ルート抽出時の適用方法"
+                  >
+                    <option value="replace">このタブを置換</option>
+                    <option value="append">末尾に追加</option>
+                  </select>
+                  <button
+                    id="btnMiniFit"
+                    class="text-[11px] px-1.5 py-0.5 rounded border border-gray-300 bg-white hover:bg-gray-100 text-gray-700"
+                    title="ミニ平面図全体を表示"
+                  >
+                    🔍 全体
+                  </button>
+                </div>
+              </div>
+
+              <div
+                id="miniPlanContainer"
+                class="mini-plan-container rounded border border-gray-300"
+              >
+                <svg
+                  id="miniPlanSvg"
+                  xmlns="http://www.w3.org/2000/svg"
+                  class="w-full h-full block"
+                ></svg>
+              </div>
+
+              <div class="flex items-center justify-between gap-2 text-[11px]">
+                <span id="miniPlanStatus" class="text-slate-600 truncate">
+                  始点と終点の測点を2回クリックするとルートを抽出します
+                </span>
+                <button
+                  id="btnClearMiniSelection"
+                  class="hidden shrink-0 text-red-600 hover:text-red-800 font-semibold px-1.5 py-0.5 rounded border border-red-200 bg-red-50"
+                >
+                  始点解除
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 測量データ編集 -->
           <div class="flex flex-col gap-2">
-            <button
-              id="btnOpenModal"
-              class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-1 px-3 rounded flex items-center justify-center gap-1 text-sm shadow"
+            <div class="flex flex-wrap items-center justify-between gap-1 border-b pb-1.5">
+              <h2 class="font-bold text-sm text-gray-800">測量データ</h2>
+              <div class="flex flex-wrap items-center gap-1">
+                <button
+                  id="btnOpenPlanPicker"
+                  class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-1 px-2 rounded text-xs shadow-sm"
+                  title="平面図の測量データ一覧から区間を選んで追加・置換"
+                >
+                  📋 平面図から選択
+                </button>
+                <button
+                  id="btnOpenModal"
+                  class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-1 px-2 rounded text-xs shadow-sm"
+                  title="Excel等からタブ区切りデータを貼り付け"
+                >
+                  📄 ペースト
+                </button>
+                <button
+                  id="btnReverseRoute"
+                  class="bg-slate-600 hover:bg-slate-700 text-white font-bold py-1 px-2 rounded text-xs shadow-sm"
+                  title="この路線の順番を反転し、方位角+180°・高低角の符号を反転します"
+                >
+                  ⇅ 反転
+                </button>
+              </div>
+            </div>
+
+            <!-- 不連続警告バナー -->
+            <div
+              id="continuityWarning"
+              class="hidden p-2 rounded border border-amber-300 bg-amber-50 text-amber-800 text-xs"
+            ></div>
+
+            <!-- 複数行一括操作バー -->
+            <div
+              id="bulkActionBar"
+              class="hidden flex flex-wrap items-center justify-between gap-1 p-1.5 rounded bg-blue-50 border border-blue-200 text-xs"
             >
-              <svg
-                class="w-4 h-4"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                ></path>
-              </svg>
-              エクセル等からペースト
-            </button>
-            <div class="border rounded overflow-x-auto shadow-sm">
-              <table
-                class="min-w-full text-xs text-center border-collapse editable-table"
-              >
-                <thead>
+              <span id="bulkSelectedCount" class="font-bold text-blue-800">0行選択中</span>
+              <div class="flex flex-wrap items-center gap-1">
+                <button
+                  id="btnBulkMoveNewTab"
+                  class="px-2 py-0.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white font-semibold"
+                >
+                  選択行を新タブへ
+                </button>
+                <button
+                  id="btnBulkCutTail"
+                  class="px-2 py-0.5 rounded bg-amber-600 hover:bg-amber-700 text-white font-semibold"
+                  title="最後にチェックした行より後ろをすべて削除"
+                >
+                  以降を削除
+                </button>
+                <button
+                  id="btnBulkDelete"
+                  class="px-2 py-0.5 rounded bg-red-600 hover:bg-red-700 text-white font-semibold"
+                >
+                  選択削除
+                </button>
+              </div>
+            </div>
+
+            <div class="border rounded overflow-x-auto shadow-sm max-h-64 overflow-y-auto">
+              <table class="min-w-full text-xs text-center border-collapse editable-table">
+                <thead class="sticky top-0 z-10">
                   <tr class="bg-gray-100 border-b">
+                    <th class="p-1 border-r w-6">
+                      <input type="checkbox" id="chkAllRouteRows" title="すべて選択/解除" />
+                    </th>
                     <th class="p-1 border-r font-medium">測点</th>
                     <th class="p-1 border-r font-medium">ﾀｰｹﾞｯﾄ</th>
                     <th class="p-1 border-r font-medium">方位角</th>
                     <th class="p-1 border-r font-medium">高低角</th>
                     <th class="p-1 border-r font-medium">斜距離</th>
-                    <th class="p-1 w-6"></th>
+                    <th class="p-1 w-16">操作</th>
                   </tr>
                 </thead>
                 <tbody id="editableTableBody"></tbody>
@@ -109,46 +327,20 @@
               <div class="p-1 border-t text-center bg-gray-50">
                 <button
                   id="btnAddRowTable"
-                  class="text-blue-600 hover:text-blue-800 text-xs font-semibold py-1 px-2"
+                  class="text-blue-600 hover:text-blue-800 text-xs font-semibold py-0.5 px-2"
                 >
                   + 行を追加
                 </button>
               </div>
             </div>
           </div>
-          <style>
-            .editable-table td {
-              padding: 0;
-              border-right: 1px solid #e5e7eb;
-              border-bottom: 1px solid #e5e7eb;
-            }
-            .editable-table input {
-              width: 100%;
-              box-sizing: border-box;
-              padding: 4px;
-              border: none;
-              text-align: center;
-              background: transparent;
-            }
-            .editable-table input:focus {
-              outline: 1px solid #2563eb;
-              background: #fff;
-              z-index: 10;
-              position: relative;
-            }
-            /* Remove number spinners */
-            .editable-table input[type="number"]::-webkit-inner-spin-button,
-            .editable-table input[type="number"]::-webkit-outer-spin-button {
-              -webkit-appearance: none;
-              margin: 0;
-            }
-          </style>
 
-          <h2 class="font-bold text-lg border-b pb-2 mt-2">作図設定</h2>
+          <!-- 作図設定 -->
+          <h2 class="font-bold text-sm border-b pb-1 mt-1 text-gray-800">作図設定</h2>
 
-          <div class="flex flex-col gap-2">
-            <label class="text-sm font-semibold">用紙サイズ</label>
-            <select id="paperSize" class="border rounded p-1">
+          <div class="flex flex-col gap-1">
+            <label class="text-xs font-semibold">用紙サイズ</label>
+            <select id="paperSize" class="border rounded p-1 text-sm">
               <option value="A4" data-w="297" data-h="210">A4 (297x210)</option>
               <option value="A3" data-w="420" data-h="297" selected>
                 A3 (420x297)
@@ -160,10 +352,10 @@
 
           <div class="grid grid-cols-2 gap-2">
             <div class="flex flex-col gap-1">
-              <label class="text-sm font-semibold">横縮尺 (水平)</label>
-              <div class="flex items-center gap-1">
-                <span>1/</span
-                ><input
+              <label class="text-xs font-semibold">横縮尺 (水平)</label>
+              <div class="flex items-center gap-1 text-sm">
+                <span>1/</span>
+                <input
                   type="number"
                   id="scaleH"
                   value="1000"
@@ -172,10 +364,10 @@
               </div>
             </div>
             <div class="flex flex-col gap-1">
-              <label class="text-sm font-semibold">縦縮尺 (垂直)</label>
-              <div class="flex items-center gap-1">
-                <span>1/</span
-                ><input
+              <label class="text-xs font-semibold">縦縮尺 (垂直)</label>
+              <div class="flex items-center gap-1 text-sm">
+                <span>1/</span>
+                <input
                   type="number"
                   id="scaleV"
                   value="1000"
@@ -185,21 +377,31 @@
             </div>
           </div>
 
-          <div class="flex flex-col gap-2 mt-2">
-            <label class="text-sm font-semibold text-gray-700"
-              >基準点(BP)の標高 (m)</label
-            >
+          <div class="flex flex-col gap-1.5 p-2 rounded bg-slate-50 border border-slate-200">
+            <div class="flex items-center justify-between gap-2">
+              <label id="baseElevationLabel" class="text-xs font-semibold text-gray-700">
+                基準点(BP)の標高 (m)
+              </label>
+              <label
+                id="autoLinkElevWrapper"
+                class="hidden items-center gap-1 text-xs text-blue-700 font-semibold cursor-pointer"
+              >
+                <input type="checkbox" id="chkAutoLinkElev" checked />
+                🔗 分岐元の標高に自動連動
+              </label>
+            </div>
             <input
               type="number"
               id="baseElevation"
               value="1000.00"
               step="0.1"
-              class="border rounded p-1"
+              class="border rounded p-1 text-sm bg-white disabled:bg-gray-100 disabled:text-gray-600"
             />
+            <div id="linkedElevInfo" class="hidden text-[11px] text-slate-600"></div>
           </div>
 
           <!-- 図面枠設定 -->
-          <h2 class="font-bold text-lg border-b pb-2 mt-4">図面枠 (右下)</h2>
+          <h2 class="font-bold text-sm border-b pb-1 mt-1 text-gray-800">図面枠 (右下)</h2>
           <div class="grid grid-cols-2 gap-2">
             <div class="flex flex-col gap-1">
               <label class="text-xs font-semibold">年度</label>
@@ -220,7 +422,7 @@
               />
             </div>
             <div class="flex flex-col gap-1 col-span-2">
-              <label class="text-xs font-semibold">名称</label>
+              <label class="text-xs font-semibold">名称（タブ個別）</label>
               <input
                 type="text"
                 id="attrTitle"
@@ -256,7 +458,7 @@
               />
             </div>
             <div class="flex flex-col gap-1">
-              <label class="text-xs font-semibold">図面番号</label>
+              <label class="text-xs font-semibold">図面番号（タブ個別）</label>
               <input
                 type="text"
                 id="attrDrawNo"
@@ -275,24 +477,30 @@
             </div>
           </div>
 
-          <div class="mt-auto pt-6 flex flex-col gap-2">
+          <div class="mt-auto pt-3 flex flex-col gap-2">
             <button
               id="btnCalc"
-              class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded"
+              class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded text-sm"
             >
               計算・作図を実行
             </button>
             <button
               id="btnDxf"
-              class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded"
+              class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded text-sm"
             >
-              DXFダウンロード
+              DXFダウンロード（この路線）
+            </button>
+            <button
+              id="btnDxfAll"
+              class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-2 px-4 rounded text-sm"
+            >
+              全路線まとめてDXFダウンロード
             </button>
           </div>
 
           <div
             id="dxfWarning"
-            class="hidden mt-2 p-2 bg-yellow-100 border border-yellow-400 text-yellow-800 text-xs rounded"
+            class="hidden mt-1 p-2 bg-yellow-100 border border-yellow-400 text-yellow-800 text-xs rounded"
           >
             ※環境制限により文字コード変換がブロックされたため、UTF-8で出力しました。CADで文字化けする場合は、このHTMLファイルをPC上に保存してから実行してください。
           </div>
@@ -302,20 +510,24 @@
         <div
           class="w-full flex-1 bg-white p-4 rounded shadow flex flex-col min-h-0 overflow-hidden"
         >
-          <div class="flex justify-between items-center border-b pb-2 mb-2">
-            <div class="flex gap-2">
+          <div class="flex flex-wrap justify-between items-center border-b pb-2 mb-2 gap-2">
+            <div class="flex items-center gap-2">
               <button
                 id="tabPreview"
-                class="px-4 py-1 bg-gray-200 rounded-t font-semibold"
+                class="px-4 py-1 bg-gray-200 rounded-t font-semibold text-sm"
               >
                 プレビュー
               </button>
               <button
                 id="tabTable"
-                class="px-4 py-1 text-gray-500 hover:bg-gray-100 rounded-t"
+                class="px-4 py-1 text-gray-500 hover:bg-gray-100 rounded-t text-sm"
               >
                 計算結果表
               </button>
+              <span
+                id="routeSummaryBadge"
+                class="text-xs px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 font-medium border border-slate-200"
+              ></span>
             </div>
             <div class="text-xs text-gray-500">
               マウスホイール: 拡大/縮小 | ドラッグ: 移動
@@ -331,15 +543,22 @@
               class="canvas-container rounded border flex-1 w-full relative overflow-hidden"
               id="svgContainer"
             >
-              
-                <svg id="previewSvg" xmlns="http://www.w3.org/2000/svg" style="transform-origin: 0 0;">
-                  <style>
-                    text {
-                      font-family: "Inter", sans-serif;
-                    }
-                  </style>
-                  <!-- ここにベクター作図される -->
-                </svg>
+              <svg id="previewSvg" xmlns="http://www.w3.org/2000/svg" style="transform-origin: 0 0;">
+                <style>
+                  text {
+                    font-family: "Inter", sans-serif;
+                  }
+                </style>
+              </svg>
+              <div
+                id="emptyPreviewMsg"
+                class="hidden absolute inset-0 flex items-center justify-center bg-gray-100/90 text-gray-600 text-sm p-6 text-center pointer-events-none"
+              >
+                <div>
+                  <p class="font-bold text-base mb-1">この路線にはまだ測量データがありません</p>
+                  <p class="text-xs">左の「🗺️ ミニ平面図」で2点クリック／区間クリックするか、「📋 平面図から選択」からデータを取り込んでください。</p>
+                </div>
+              </div>
               <!-- ズームコントロールボタン -->
               <div
                 class="absolute bottom-4 right-4 flex bg-white border border-gray-300 rounded shadow-sm z-10 overflow-hidden"
@@ -436,7 +655,7 @@
         class="bg-white p-6 rounded-lg shadow-xl w-full max-w-3xl flex flex-col"
         style="height: 80vh"
       >
-        <h2 class="text-xl font-bold mb-4">測量データの入力</h2>
+        <h2 class="text-xl font-bold mb-2">測量データの入力（この路線に適用）</h2>
         <p class="text-xs text-gray-600 mb-2">
           Excelなどから「測点, ターゲット, 方位角, 高低角,
           斜距離」の5列をコピー＆ペーストしてください。（タブ区切り）
@@ -444,8 +663,7 @@
         <textarea
           id="rawData"
           class="flex-1 border border-gray-300 rounded p-2 text-sm font-mono whitespace-pre w-full resize-none"
-        >
-測点	ターゲット	方位角	高低角	斜距離
+        >測点	ターゲット	方位角	高低角	斜距離
 BP	1	33	-38	45.3
 1	2	122	35	50.7
 2	3	129	38	33.5
@@ -475,5 +693,176 @@ BP	1	33	-38	45.3
       </div>
     </div>
 
+    <!-- 平面図データから選択モーダル -->
+    <div
+      id="planPickerModal"
+      class="fixed inset-0 z-50 flex items-center justify-center hidden p-4"
+    >
+      <div
+        class="bg-white p-5 rounded-lg shadow-xl w-full max-w-4xl flex flex-col"
+        style="height: 82vh"
+      >
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-2 mb-3">
+          <div>
+            <h2 class="text-lg font-bold text-gray-900">📋 平面図データから区間を選択</h2>
+            <p class="text-xs text-gray-600">
+              チェックを入れて「このタブを置き換え」または「末尾に追加」してください（Shift+クリックで範囲選択）
+            </p>
+          </div>
+          <button
+            id="btnClosePlanPicker"
+            class="text-gray-500 hover:text-gray-800 text-lg font-bold px-2"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2 text-xs">
+          <div class="flex items-center gap-3">
+            <label class="flex items-center gap-1 cursor-pointer font-medium">
+              <input type="radio" name="planPickerFilter" value="all" checked />
+              すべて表示
+            </label>
+            <label class="flex items-center gap-1 cursor-pointer font-medium">
+              <input type="radio" name="planPickerFilter" value="unassigned" />
+              未割当のみ
+            </label>
+            <label class="flex items-center gap-1 cursor-pointer font-medium">
+              <input type="checkbox" id="chkPlanPickerShowAux" checked />
+              補助線を表示
+            </label>
+          </div>
+          <div class="flex items-center gap-2">
+            <button
+              id="btnPlanPickerSelectAll"
+              class="px-2 py-1 rounded border border-gray-300 hover:bg-gray-100"
+            >
+              表示中を全選択
+            </button>
+            <button
+              id="btnPlanPickerClearAll"
+              class="px-2 py-1 rounded border border-gray-300 hover:bg-gray-100"
+            >
+              選択解除
+            </button>
+          </div>
+        </div>
+
+        <div class="flex-1 overflow-auto border rounded">
+          <table class="min-w-full text-xs text-center border-collapse">
+            <thead class="bg-gray-100 sticky top-0 border-b">
+              <tr>
+                <th class="p-1.5 border-r w-8">選択</th>
+                <th class="p-1.5 border-r w-10">#</th>
+                <th class="p-1.5 border-r">測点</th>
+                <th class="p-1.5 border-r">ﾀｰｹﾞｯﾄ</th>
+                <th class="p-1.5 border-r">方位角</th>
+                <th class="p-1.5 border-r">高低角</th>
+                <th class="p-1.5 border-r">斜距離</th>
+                <th class="p-1.5 border-r">種別</th>
+                <th class="p-1.5">割当先タブ</th>
+              </tr>
+            </thead>
+            <tbody id="planPickerBody"></tbody>
+          </table>
+        </div>
+
+        <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
+          <span id="planPickerSelectedInfo" class="text-xs font-semibold text-blue-700">
+            0件選択中
+          </span>
+          <div class="flex items-center gap-2">
+            <button
+              id="btnCancelPlanPicker"
+              class="px-3 py-1.5 bg-gray-200 text-gray-800 rounded hover:bg-gray-300 text-sm"
+            >
+              閉じる
+            </button>
+            <button
+              id="btnApplyPlanPickerAppend"
+              class="px-3 py-1.5 bg-emerald-600 text-white font-bold rounded hover:bg-emerald-700 text-sm"
+            >
+              このタブの末尾に追加
+            </button>
+            <button
+              id="btnApplyPlanPickerReplace"
+              class="px-3 py-1.5 bg-blue-600 text-white font-bold rounded hover:bg-blue-700 text-sm"
+            >
+              このタブを置き換え
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ミニ平面図拡大モーダル -->
+    <div
+      id="miniPlanModal"
+      class="fixed inset-0 z-50 flex items-center justify-center hidden p-4"
+    >
+      <div
+        class="bg-white p-4 rounded-lg shadow-xl w-full max-w-5xl flex flex-col"
+        style="height: 84vh"
+      >
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-2 mb-2">
+          <div class="flex items-center gap-2">
+            <h2 class="text-base font-bold text-gray-900">🗺️ 平面図ルートピッカー（拡大）</h2>
+            <span
+              id="miniModalRouteLabel"
+              class="text-xs px-2 py-0.5 rounded bg-blue-100 text-blue-800 font-semibold"
+            ></span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button
+              id="btnMiniModalModePath"
+              class="text-xs font-bold px-2.5 py-1 rounded border bg-blue-600 text-white border-blue-600"
+            >
+              📍 2点ルート抽出
+            </button>
+            <button
+              id="btnMiniModalModeEdge"
+              class="text-xs font-bold px-2.5 py-1 rounded border bg-white text-gray-700 border-gray-300"
+            >
+              ✏️ 区間クリック
+            </button>
+            <button
+              id="btnMiniModalFit"
+              class="text-xs px-2 py-1 rounded border border-gray-300 bg-white hover:bg-gray-100"
+            >
+              🔍 全体表示
+            </button>
+            <button
+              id="btnCloseMiniModal"
+              class="px-3 py-1 bg-gray-200 hover:bg-gray-300 rounded text-xs font-bold"
+            >
+              閉じる
+            </button>
+          </div>
+        </div>
+
+        <div
+          id="miniModalContainer"
+          class="flex-1 rounded border border-gray-300 bg-slate-50 relative overflow-hidden cursor-grab"
+          style="touch-action: none; user-select: none;"
+        >
+          <svg
+            id="miniModalSvg"
+            xmlns="http://www.w3.org/2000/svg"
+            class="w-full h-full block"
+          ></svg>
+        </div>
+
+        <div class="mt-2 flex items-center justify-between text-xs text-slate-600">
+          <span id="miniModalStatus">始点と終点の測点を2回クリックするとルートを抽出します</span>
+          <button
+            id="btnClearMiniModalSelection"
+            class="hidden text-red-600 hover:text-red-800 font-semibold px-2 py-0.5 rounded border border-red-200 bg-red-50"
+          >
+            始点選択を解除
+          </button>
+        </div>
+      </div>
+    </div>
+
   </body>
 </html>
