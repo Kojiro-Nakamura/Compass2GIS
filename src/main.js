@@ -229,12 +229,44 @@ class CompassSurveyApp {
                 });
                 if (this.els.btnProfile) {
                     bindClick(this.els.btnProfile, () => {
+                        if (this.state.nodes.size === 0 && this.state.tableData.length > 0 && typeof this.calculateCoordinates === 'function') {
+                            this.calculateCoordinates();
+                        }
                         let tsv = '器械点\t視準点\t方位角\t高低角\t斜距離\n';
-                        for (const row of this.state.tableData) {
+                        const rows = [];
+                        this.state.tableData.forEach((row, idx) => {
+                            if (row[0] && row[1]) {
+                                rows.push({
+                                    id: `plan-${idx}`,
+                                    rowIndex: idx,
+                                    pt: String(row[0]).trim(),
+                                    target: String(row[1] || '').trim(),
+                                    azi: String(row[2] !== undefined && row[2] !== '' ? row[2] : '0'),
+                                    vAngle: String(row[3] !== undefined && row[3] !== '' ? row[3] : '0'),
+                                    sDist: String(row[4] !== undefined && row[4] !== '' ? row[4] : '0'),
+                                    isAux: row[5] === true || row[5] === 'true',
+                                    includeProfile: row[6] !== false && row[6] !== 'false'
+                                });
+                            }
                             if (row[0] && row[6] !== false && row[5] !== true) {
                                 tsv += `${row[0]}\t${row[1] || ''}\t${row[2] || '0'}\t${row[3] || '0'}\t${row[4] || '0'}\n`;
                             }
-                        }
+                        });
+                        const nodes = Array.from(this.state.nodes.entries()).map(([name, n]) => ({
+                            name, x: n.x, y: n.y
+                        }));
+                        const payload = {
+                            version: 1,
+                            timestamp: Date.now(),
+                            rows,
+                            nodes,
+                            attributes: this.state.attributes || [],
+                            settings: {
+                                declination: this.els.inputDeclination ? this.els.inputDeclination.value : '0',
+                                magDeclinationChecked: this.els.chkMagDeclination ? this.els.chkMagDeclination.checked : false
+                            }
+                        };
+                        localStorage.setItem('compassProfilePayload', JSON.stringify(payload));
                         localStorage.setItem('compassProfileData', tsv);
                         window.open('profile.html', '_blank');
                     });
@@ -579,6 +611,7 @@ class CompassSurveyApp {
             saveToLocalStorage() {
                 try {
                     const stateToSave = {
+                        savedAt: Date.now(),
                         tableData: this.state.tableData, attributes: this.state.attributes, annotations: this.state.annotations,
                         settings: {
                             lat: this.els.inputLat.value, lon: this.els.inputLon.value, declination: this.els.inputDeclination.value,
