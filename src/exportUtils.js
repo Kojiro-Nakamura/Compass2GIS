@@ -255,23 +255,25 @@ export const exportUtils = {
 <script src="https://cdnjs.cloudflare.com/ajax/libs/encoding-japanese/2.0.0/encoding.min.js"><\/script>
 <style>
 @page { size: ${pSize} ${ori}; margin: 0; }
-body { font-family: sans-serif; font-size: 10pt; background: #ececec; margin:0; padding-top: 60px; }
+body { font-family: 'IBM Plex Sans', 'Noto Sans JP', sans-serif; font-size: 10pt; background: #E8EEEC; margin:0; padding-top: 60px; }
 .page-wrapper { width: 100%; display: flex; justify-content: center; }
-.page-container { position: relative; width: ${conf.w}mm; height: ${conf.h}mm; background: #fff; overflow: hidden; box-shadow: 0 0 10px rgba(0,0,0,0.2); transform-origin: top center; transition: transform 0.1s ease; margin-bottom: 20px; flex-shrink: 0; }
+.page-container { position: relative; width: ${conf.w}mm; height: ${conf.h}mm; background: #fff; overflow: hidden; box-shadow: 0 4px 16px rgba(17,29,24,0.16); transform-origin: top center; transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1); margin-bottom: 20px; flex-shrink: 0; }
 .draggable { position: absolute; z-index: 2; background: #fff; cursor: move; transform-origin: top left; white-space: nowrap; box-sizing: border-box; }
 .draggable.no-bg { background: transparent; }
-.draggable:not(.map-group):hover, .sub-draggable:hover { box-shadow: 0 0 12px rgba(46,92,138,0.4); outline: 2px dashed rgba(46,92,138,0.6); z-index: 10; }
+.draggable:not(.map-group):hover, .sub-draggable:hover { box-shadow: 0 0 12px rgba(20,83,60,0.35); outline: 2px dashed rgba(20,83,60,0.65); z-index: 10; }
 .compass-image { position: absolute; bottom: 30mm; left: 25mm; width: 30mm; height: 30mm; z-index: 3; }
 table { border-collapse: collapse; border: 1px solid #000; } th, td { border: 1px solid #000; padding: 6px; } th { background: #f2f2f2; }
 .attr-table-wrapper { top: 15mm; left: 15mm; } .result-table-wrapper { top: 15mm; right: 15mm; transform-origin: top right; } .area-table-wrapper { top: 80mm; left: 15mm; }
-.instruction { position: fixed; top: 0; left: 0; width: 100%; box-sizing: border-box; background: #3f3f46; color: white; padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; z-index: 100; box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
-.btn { background: #2E5C8A; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 0.9rem; font-weight: bold; margin-left: 10px; }
-.btn-save { background: #059669; }
-.btn-zoom { background: #52525b; color: white; border: 1px solid #71717a; border-radius: 4px; width: 24px; height: 24px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; font-weight: bold; padding: 0; line-height: 1; transition: all 0.2s; }
-.btn-zoom:hover { background: #6366f1; border-color: #818cf8; }
+.instruction { position: fixed; top: 0; left: 0; width: 100%; box-sizing: border-box; background: #111D18; color: #F3F5F4; padding: 8px 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px; z-index: 100; border-bottom: 1px solid #263B32; box-shadow: 0 2px 8px rgba(17,29,24,0.2); }
+.btn { background: #22352D; color: #FFFFFF; border: 1px solid #3B554A; padding: 6px 12px; border-radius: 5px; cursor: pointer; font-size: 13px; font-weight: 600; margin-left: 6px; transition: background-color 160ms ease, border-color 160ms ease; }
+.btn:hover { background: #2D453B; }
+.btn-save { background: #14533C; border-color: #1D6E51; }
+.btn-save:hover { background: #0D3D2B; }
+.btn-zoom { background: #22352D; color: white; border: 1px solid #3B554A; border-radius: 4px; width: 26px; height: 26px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; font-weight: bold; padding: 0; line-height: 1; transition: background-color 160ms ease, border-color 160ms ease; }
+.btn-zoom:hover { background: #14533C; border-color: #9CC5B4; }
 .map-cropper { outline: 1px dashed transparent; pointer-events: auto; }
-.map-cropper.active { outline-color: #f59e0b; }
-.resize-handle { position: absolute; width: 12px; height: 12px; background: #fff; border: 1px solid #333; display: none; z-index: 10; pointer-events: auto; }
+.map-cropper.active { outline-color: #B85D19; }
+.resize-handle { position: absolute; width: 12px; height: 12px; background: #fff; border: 1px solid #111D18; display: none; z-index: 10; pointer-events: auto; }
 .map-group:hover .resize-handle, .map-cropper.active .resize-handle { display: block; }
 .resize-handle.n { top: -6px; left: calc(50% - 6px); cursor: ns-resize; }
 .resize-handle.s { bottom: -6px; left: calc(50% - 6px); cursor: ns-resize; }
@@ -284,37 +286,37 @@ table { border-collapse: collapse; border: 1px solid #000; } th, td { border: 1p
 @media print { body { background: none; padding: 0; } .page-wrapper { display: block; } .page-container { box-shadow: none; page-break-after: always; transform: none !important; margin: 0; } .instruction, .draggable:hover, .sub-draggable:hover, .map-group:hover, .resize-handle { display: none !important; outline: none; box-shadow: none; } .map-cropper { outline: none !important; } }
 </style></head><body>
 <div class="instruction" id="toolbar">
-    <div style="display: flex; align-items: center; gap: 15px;">
-        <span>💡 図面全体、または表、文字要素を個別にドラッグして自由に移動・調整できます。</span>
-        <div style="display: flex; align-items: center; gap: 6px; background: rgba(0,0,0,0.2); padding: 4px 10px; border-radius: 6px;">
-    <span style="font-size: 0.85rem;">表示倍率:</span>
-    <button class="btn-zoom" id="btnZoomOut" title="縮小">－</button>
-    <span id="zoomLevel" style="font-size: 0.9rem; min-width: 45px; text-align: center; font-weight: bold;">100%</span>
+    <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+        <span style="font-size: 13px; color: #D6DFDA;">図面や表・文字要素をドラッグして位置を調整できます</span>
+        <div style="display: flex; align-items: center; gap: 6px; background: rgba(255,255,255,0.08); padding: 4px 10px; border-radius: 6px;">
+    <span style="font-size: 13px;">表示倍率:</span>
+    <button class="btn-zoom" id="btnZoomOut" title="縮小">−</button>
+    <span id="zoomLevel" style="font-size: 13px; min-width: 45px; text-align: center; font-weight: bold; font-variant-numeric: tabular-nums;">100%</span>
     <button class="btn-zoom" id="btnZoomIn" title="拡大">＋</button>
-    <button class="btn-zoom" id="btnFitScreen" title="画面に合わせる" style="width: auto; padding: 0 8px; font-size: 0.8rem; margin-left: 4px;">⛶ フィット</button>
+    <button class="btn-zoom" id="btnFitScreen" title="画面に合わせる" style="width: auto; padding: 0 8px; font-size: 13px; margin-left: 4px;">全体</button>
     <label style="font-size:13px; margin-left: 10px; cursor: pointer; color: white;"><input type="checkbox" id="chkBgMap" ${showMapBg ? 'checked' : ''}> 背景地図</label>
-    <select id="bgMapType" style="margin-left:5px; font-size:13px; padding: 2px;">
+    <select id="bgMapType" style="margin-left:5px; font-size:13px; padding: 2px 4px;">
         <option value="https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png" ${currentTileUrl.includes('std') ? 'selected' : ''}>標準地図</option>
         <option value="https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg" ${currentTileUrl.includes('seamlessphoto') ? 'selected' : ''}>写真</option>
         <option value="https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png" ${currentTileUrl.includes('pale') ? 'selected' : ''}>淡色地図</option>
     </select>
         </div>
         
-        <div style="display: flex; align-items: center; gap: 6px; background: rgba(0,0,0,0.2); padding: 4px 10px; border-radius: 6px;">
-    <span style="font-size: 0.85rem;">用紙:</span>
-    <select id="plPaperSize" style="font-size:12px; padding:2px;">
+        <div style="display: flex; align-items: center; gap: 6px; background: rgba(255,255,255,0.08); padding: 4px 10px; border-radius: 6px;">
+    <span style="font-size: 13px;">用紙:</span>
+    <select id="plPaperSize" style="font-size:13px; padding:2px 4px;">
         <option value="A4" ${pSize==='A4'?'selected':''}>A4</option>
         <option value="A3" ${pSize==='A3'?'selected':''}>A3</option>
         <option value="A2" ${pSize==='A2'?'selected':''}>A2</option>
         <option value="A1" ${pSize==='A1'?'selected':''}>A1</option>
         <option value="A0" ${pSize==='A0'?'selected':''}>A0</option>
     </select>
-    <select id="plOrientation" style="font-size:12px; padding:2px;">
+    <select id="plOrientation" style="font-size:13px; padding:2px 4px;">
         <option value="landscape" ${ori==='landscape'?'selected':''}>横</option>
         <option value="portrait" ${ori==='portrait'?'selected':''}>縦</option>
     </select>
-    <span style="font-size: 0.85rem; margin-left: 6px;">縮尺:</span>
-    <select id="plScale" style="font-size:12px; padding:2px;">
+    <span style="font-size: 13px; margin-left: 6px;">縮尺:</span>
+    <select id="plScale" style="font-size:13px; padding:2px 4px;">
         <option value="auto" ${sOpt==='auto'?'selected':''}>自動縮尺</option>
         <option value="100" ${sOpt==='100'?'selected':''}>1/100</option>
         <option value="200" ${sOpt==='200'?'selected':''}>1/200</option>
@@ -326,15 +328,15 @@ table { border-collapse: collapse; border: 1px solid #000; } th, td { border: 1p
         <option value="2500" ${sOpt==='2500'?'selected':''}>1/2,500</option>
         <option value="5000" ${sOpt==='5000'?'selected':''}>1/5,000</option>
     </select>
-    <span style="font-size: 0.85rem; margin-left: 6px;">成果表折返:</span>
-    <input type="number" id="plTableSplit" value="${split}" style="width:45px; font-size:12px; padding:2px;">
+    <span style="font-size: 13px; margin-left: 6px;">成果表折返:</span>
+    <input type="number" id="plTableSplit" value="${split}" style="width:52px; font-size:13px; padding:2px 4px;">
         </div>
     </div>
-    <div>
-        <button class="btn" onclick="window.print()">🖨️ 印刷</button>
-        <button class="btn" id="btnSaveDXF" style="background: #c2410c;">💾 DXF保存</button>
-        <button class="btn btn-save" id="btnSaveHTML">💾 HTML保存</button>
-        <button class="btn" onclick="window.close()" style="background: #dc2626;">✖ 閉じる</button>
+    <div style="white-space: nowrap;">
+        <button class="btn" onclick="window.print()">印刷</button>
+        <button class="btn" id="btnSaveDXF" style="background: #9A4D09; border-color: #B85D19;">DXF保存</button>
+        <button class="btn btn-save" id="btnSaveHTML">HTML保存</button>
+        <button class="btn" onclick="window.close()" style="background: #B4232C; border-color: #D93843;">閉じる</button>
     </div>
 </div>
 <div class="page-wrapper">
@@ -1150,9 +1152,9 @@ setTimeout(() => { try {
         const hasMdb = Boolean(this.activeMdbBuffer && this.activeMdbBuffer.length > 0);
         if (this.els.mdbTargetFileInfo) {
             if (hasMdb) {
-                this.els.mdbTargetFileInfo.innerHTML = `<span style="color:#059669;font-weight:bold;">✔ 読込済:</span> ${Utils.escapeHTML(this.activeMdbFileName || 'database.mdb')}`;
+                this.els.mdbTargetFileInfo.innerHTML = `<span style="color:#14533C;font-weight:700;">読込済:</span> ${Utils.escapeHTML(this.activeMdbFileName || 'database.mdb')}`;
             } else {
-                this.els.mdbTargetFileInfo.innerHTML = `<span style="color:#d97706;">⚠️ 保存先のMDBファイルを上の「📁 MDBファイルを選択...」から指定してください</span>`;
+                this.els.mdbTargetFileInfo.innerHTML = `<span style="color:#9A4D09;font-weight:600;">保存先のMDBファイルを上の「MDBファイルを選択...」から指定してください</span>`;
             }
         }
 
@@ -1306,12 +1308,12 @@ setTimeout(() => { try {
 
         let attrText = item.data.attributes ? item.data.attributes.filter(a=>a.value).map(a=>`${Utils.escapeHTML(a.name)}: ${Utils.escapeHTML(a.value)}`).join(' / ') : '';
         const titleLabel = item.sourceFileName ? '箇所名' : 'ファイル名';
-        const sourceSuffix = item.sourceFileName ? ` <span style="color:#6b7280;font-size:0.8rem;">(${Utils.escapeHTML(item.sourceFileName)})</span>` : '';
+        const sourceSuffix = item.sourceFileName ? ` <span style="color:#52645C;font-size:0.8125rem;">(${Utils.escapeHTML(item.sourceFileName)})</span>` : '';
         const areaInfo = item.areaText ? ` / <strong>面積:</strong> ${Utils.escapeHTML(item.areaText)}` : '';
         this.els.importPreviewInfo.innerHTML =
             `<strong>${titleLabel}:</strong> ${Utils.escapeHTML(item.name)}${sourceSuffix}<br>` +
             (item.data.tableData ? `<strong>データ数:</strong> ${item.data.tableData.length}行${areaInfo}<br>` : '') +
-            (attrText ? `<strong>属性情報:</strong> <span style="color:#4b5563;">${attrText}</span>` : '');
+            (attrText ? `<strong>属性情報:</strong> <span style="color:#3B4C45;">${attrText}</span>` : '');
     },
 
     applySelectedImport() {

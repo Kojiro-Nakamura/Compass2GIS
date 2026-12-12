@@ -70,8 +70,8 @@ export default defineConfig({
         name: 'Compass to GIS',
         short_name: 'Compass2GIS',
         description: 'コンパス測量データをGIS図面に変換するツール',
-        theme_color: '#059669',
-        background_color: '#ffffff',
+        theme_color: '#14533C',
+        background_color: '#F3F5F4',
         display: 'standalone',
         icons: [
           {

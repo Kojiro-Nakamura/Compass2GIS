@@ -20,23 +20,16 @@ const newVersion = `${major}.${minor}.${patch}`;
 pkg.version = newVersion;
 fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2));
 
-// index.html title
+// index.html title & version span
 let indexHtml = fs.readFileSync('index.html', 'utf8');
 indexHtml = indexHtml.replace(/<title>[\s\S]*?<\/title>/, `<title>コンパスtoGIS（ブラウザ版） v${newVersion}</title>`);
-// index.html h1
-indexHtml = indexHtml.replace(/<h1>🌍 コンパスtoGIS（ブラウザ版）[\s\S]*?<\/h1>/, `<h1>🌍 コンパスtoGIS（ブラウザ版） v${newVersion}</h1>`);
+indexHtml = indexHtml.replace(/<span class="app-version">v[\s\S]*?<\/span>/, `<span class="app-version">v${newVersion}</span>`);
 fs.writeFileSync('index.html', indexHtml);
 
-// profile.html title
+// profile.html title & version span
 let profileHtml = fs.readFileSync('profile.html', 'utf8');
-if (profileHtml.includes('<title>コンパス測量 縦断図作成ツール v')) {
-    profileHtml = profileHtml.replace(/<title>コンパス測量 縦断図作成ツール v.*?<\/title>/, `<title>コンパス測量 縦断図作成ツール v${newVersion}</title>`);
-} else {
-    profileHtml = profileHtml.replace(/<title>コンパス測量 縦断図作成ツール<\/title>/, `<title>コンパス測量 縦断図作成ツール v${newVersion}</title>`);
-}
-// profile.html h1 (handle multiline due to prettier)
-profileHtml = profileHtml.replace(/<h1 class="text-2xl font-bold text-gray-900">[\s\S]*?<\/h1>/, `<h1 class="text-2xl font-bold text-gray-900">\n          コンパス測量 縦断図作成ツール v${newVersion}\n        </h1>`);
-
+profileHtml = profileHtml.replace(/<title>[\s\S]*?<\/title>/, `<title>コンパス測量 縦断図作成ツール v${newVersion}</title>`);
+profileHtml = profileHtml.replace(/<span class="app-version">v[\s\S]*?<\/span>/, `<span class="app-version">v${newVersion}</span>`);
 fs.writeFileSync('profile.html', profileHtml);
 
 console.log(`Version incremented to v${newVersion}`);
