@@ -125,6 +125,18 @@ window.onload = () => {
     setupMiniPlanInteractions('miniModalContainer', 'miniModalSvg', 'modal');
 
     renderAll(true);
+
+    let resizeTimer = null;
+    window.addEventListener('resize', () => {
+        if (resizeTimer) clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => {
+            if (!isUserZoomed) fitSvgToContainer();
+            if (!miniPlanState.isCollapsed) {
+                fitMiniPlan('miniPlanContainer', 'small');
+                renderMiniPlanAll();
+            }
+        }, 80);
+    });
 };
 
 function createEmptyRoute(isMain = false, customName = null) {
@@ -270,6 +282,32 @@ function applyPlanAttributesToForm() {
 // UI イベント初期化
 // ------------------------------------------
 function setupUI() {
+    // モバイル・タブレット用ヘッダーメニュー
+    const btnProfileMenu = document.getElementById('btnProfileHeaderMenu');
+    const profileHeaderCmds = document.getElementById('profileHeaderCommands');
+    if (btnProfileMenu && profileHeaderCmds) {
+        const closeMenu = () => {
+            profileHeaderCmds.classList.remove('is-open');
+            btnProfileMenu.setAttribute('aria-expanded', 'false');
+        };
+        btnProfileMenu.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const open = profileHeaderCmds.classList.toggle('is-open');
+            btnProfileMenu.setAttribute('aria-expanded', open ? 'true' : 'false');
+        });
+        profileHeaderCmds.addEventListener('click', (e) => {
+            if (e.target.closest('button')) closeMenu();
+        });
+        document.addEventListener('click', (e) => {
+            if (profileHeaderCmds.classList.contains('is-open') && !profileHeaderCmds.contains(e.target) && e.target !== btnProfileMenu) {
+                closeMenu();
+            }
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeMenu();
+        });
+    }
+
     // プレビュー / 計算結果表 タブ切替
     const tabPreview = document.getElementById('tabPreview');
     const tabTable = document.getElementById('tabTable');
@@ -277,23 +315,15 @@ function setupUI() {
     const tableArea = document.getElementById('tableArea');
 
     tabPreview.addEventListener('click', () => {
-        tabPreview.classList.replace('text-gray-500', 'bg-gray-200');
-        tabPreview.classList.add('font-semibold');
-        tabPreview.classList.remove('hover:bg-gray-100');
-        tabTable.classList.replace('bg-gray-200', 'text-gray-500');
-        tabTable.classList.remove('font-semibold');
-        tabTable.classList.add('hover:bg-gray-100');
+        tabPreview.classList.add('is-active');
+        tabTable.classList.remove('is-active');
         previewArea.classList.remove('hidden');
         tableArea.classList.add('hidden');
     });
 
     tabTable.addEventListener('click', () => {
-        tabTable.classList.replace('text-gray-500', 'bg-gray-200');
-        tabTable.classList.add('font-semibold');
-        tabTable.classList.remove('hover:bg-gray-100');
-        tabPreview.classList.replace('bg-gray-200', 'text-gray-500');
-        tabPreview.classList.remove('font-semibold');
-        tabPreview.classList.add('hover:bg-gray-100');
+        tabTable.classList.add('is-active');
+        tabPreview.classList.remove('is-active');
         tableArea.classList.remove('hidden');
         previewArea.classList.add('hidden');
     });
@@ -354,17 +384,8 @@ function setupUI() {
         miniPlanState.mode = mode;
         miniPlanState.startStation = null;
         const updateBtns = (btnPath, btnEdge) => {
-            if (mode === 'path') {
-                btnPath.className = btnPath.className.replace('bg-white text-gray-700 border-gray-300 hover:bg-gray-100', 'bg-blue-600 text-white border-blue-600');
-                if (!btnPath.className.includes('bg-blue-600')) btnPath.classList.add('bg-blue-600', 'text-white', 'border-blue-600');
-                btnEdge.classList.remove('bg-blue-600', 'text-white', 'border-blue-600');
-                btnEdge.classList.add('bg-white', 'text-gray-700', 'border-gray-300');
-            } else {
-                btnEdge.classList.remove('bg-white', 'text-gray-700', 'border-gray-300');
-                btnEdge.classList.add('bg-blue-600', 'text-white', 'border-blue-600');
-                btnPath.classList.remove('bg-blue-600', 'text-white', 'border-blue-600');
-                btnPath.classList.add('bg-white', 'text-gray-700', 'border-gray-300');
-            }
+            if (btnPath) btnPath.classList.toggle('is-active', mode === 'path');
+            if (btnEdge) btnEdge.classList.toggle('is-active', mode === 'edge');
         };
         updateBtns(document.getElementById('btnMiniModePath'), document.getElementById('btnMiniModeEdge'));
         updateBtns(document.getElementById('btnMiniModalModePath'), document.getElementById('btnMiniModalModeEdge'));
@@ -629,16 +650,12 @@ function renderRouteTabs() {
         const rangeText = segs.length > 0 ? `${segs[0].pt}→${segs[segs.length - 1].target}` : '空';
 
         const tab = document.createElement('div');
-        tab.className = `shrink-0 flex items-center gap-1.5 px-2.5 py-1 rounded border text-xs cursor-pointer transition-colors ${
-            isActive
-                ? 'bg-blue-50 border-blue-500 text-blue-900 font-bold shadow-sm'
-                : 'bg-gray-50 border-gray-200 text-gray-700 hover:bg-gray-100'
-        }`;
+        tab.className = `route-tab${isActive ? ' is-active' : ''}`;
         tab.dataset.routeId = route.id;
 
         const dot = document.createElement('span');
-        dot.className = 'w-2.5 h-2.5 rounded-full shrink-0';
-        dot.style.backgroundColor = route.color || '#2563eb';
+        dot.className = 'route-dot';
+        dot.style.backgroundColor = route.color || '#14533C';
         tab.appendChild(dot);
 
         const labelSpan = document.createElement('span');
@@ -647,12 +664,13 @@ function renderRouteTabs() {
         tab.appendChild(labelSpan);
 
         const rangeSpan = document.createElement('span');
-        rangeSpan.className = 'text-[11px] opacity-75 font-normal';
+        rangeSpan.className = 'route-range';
         rangeSpan.textContent = `(${rangeText})`;
         tab.appendChild(rangeSpan);
 
         const renameBtn = document.createElement('button');
-        renameBtn.className = 'text-[11px] text-gray-400 hover:text-blue-600 px-0.5';
+        renameBtn.type = 'button';
+        renameBtn.className = 'route-tab-btn';
         renameBtn.textContent = '✎';
         renameBtn.title = '路線名を変更';
         renameBtn.addEventListener('click', (e) => {
@@ -663,7 +681,8 @@ function renderRouteTabs() {
 
         if (routes.length > 1) {
             const closeBtn = document.createElement('button');
-            closeBtn.className = 'text-[11px] text-gray-400 hover:text-red-600 font-bold px-0.5';
+            closeBtn.type = 'button';
+            closeBtn.className = 'route-tab-btn route-tab-btn--danger';
             closeBtn.textContent = '×';
             closeBtn.title = 'このタブを削除';
             closeBtn.addEventListener('click', (e) => {
@@ -695,12 +714,10 @@ function renderRouteTabs() {
     if (active) {
         if (miniLabel) {
             miniLabel.textContent = active.name;
-            miniLabel.style.backgroundColor = `${active.color}20`;
             miniLabel.style.color = active.color;
         }
         if (modalLabel) {
             modalLabel.textContent = active.name;
-            modalLabel.style.backgroundColor = `${active.color}20`;
             modalLabel.style.color = active.color;
         }
     }
@@ -768,7 +785,6 @@ function syncElevationControlUI() {
     if (route.isMain) {
         labelEl.textContent = '基準点(BP)の標高 (m)';
         wrapperEl.classList.add('hidden');
-        wrapperEl.classList.remove('flex');
         inputEl.disabled = false;
         inputEl.value = Number(mainBaseElev).toFixed(2);
         infoEl.classList.add('hidden');
@@ -776,7 +792,6 @@ function syncElevationControlUI() {
         const startPt = route.segments?.[0]?.pt || '起点';
         labelEl.textContent = `${startPt} の標高 (m)`;
         wrapperEl.classList.remove('hidden');
-        wrapperEl.classList.add('flex');
         chkEl.checked = route.autoLinkElev !== false;
 
         if (chkEl.checked) {
@@ -786,22 +801,20 @@ function syncElevationControlUI() {
             if (linked !== undefined) {
                 inputEl.value = linked.toFixed(2);
                 infoEl.textContent = `主線(${mainBaseElev.toFixed(2)}m)から分岐点「${startPt}」の標高を自動計算しました`;
-                infoEl.classList.remove('hidden', 'text-amber-700');
-                infoEl.classList.add('text-slate-600');
+                infoEl.classList.remove('hidden', 'is-warning');
             } else {
                 inputEl.value = Number(route.manualBaseElev ?? mainBaseElev).toFixed(2);
                 infoEl.textContent = route.segments?.length
                     ? `起点「${startPt}」が主線と未接続のため仮標高を表示しています（手動入力可）`
                     : '区間を追加すると分岐元の標高を自動連動します';
-                infoEl.classList.remove('hidden', 'text-slate-600');
-                infoEl.classList.add('text-amber-700');
+                infoEl.classList.remove('hidden');
+                infoEl.classList.add('is-warning');
             }
         } else {
             inputEl.disabled = false;
             inputEl.value = Number(route.manualBaseElev ?? mainBaseElev).toFixed(2);
             infoEl.textContent = '手動標高モード（自動連動OFF）';
-            infoEl.classList.remove('hidden', 'text-amber-700');
-            infoEl.classList.add('text-slate-600');
+            infoEl.classList.remove('hidden', 'is-warning');
         }
     }
 }
@@ -827,26 +840,26 @@ function renderRouteTable() {
 
     if (segs.length === 0) {
         const emptyTr = document.createElement('tr');
-        emptyTr.innerHTML = `<td colspan="7" class="p-3 text-gray-400 text-xs">データがありません。「ミニ平面図」または「平面図から選択」で追加してください。</td>`;
+        emptyTr.innerHTML = `<td colspan="7" class="empty-table-cell">データがありません。「ミニ平面図」または「平面図から選択」で追加してください。</td>`;
         tbody.appendChild(emptyTr);
         return;
     }
 
     segs.forEach((seg, idx) => {
         const tr = document.createElement('tr');
-        tr.className = selectedRowIndices.has(idx) ? 'bg-blue-50' : '';
+        tr.className = selectedRowIndices.has(idx) ? 'is-selected' : '';
         tr.innerHTML = `
-            <td class="p-1"><input type="checkbox" class="row-select-chk cursor-pointer" ${selectedRowIndices.has(idx) ? 'checked' : ''}></td>
+            <td><input type="checkbox" class="row-select-chk" ${selectedRowIndices.has(idx) ? 'checked' : ''}></td>
             <td><input type="text" value="${escapeHtml(seg.pt)}"></td>
             <td><input type="text" value="${escapeHtml(seg.target)}"></td>
             <td><input type="text" value="${escapeHtml(seg.azi)}"></td>
             <td><input type="text" value="${escapeHtml(seg.vAngle)}"></td>
             <td><input type="text" value="${escapeHtml(seg.sDist)}"></td>
             <td>
-                <div class="flex items-center justify-center gap-0.5">
-                    <button class="text-indigo-600 hover:text-indigo-800 font-bold px-1 split-btn cursor-pointer" title="この行から後ろを新しい枝線タブへ分離">✂</button>
-                    <button class="text-green-600 hover:text-green-800 font-bold px-1 ins-btn cursor-pointer" title="下に行を挿入">+</button>
-                    <button class="text-red-500 hover:text-red-700 font-bold px-1 del-btn cursor-pointer" title="この行を削除">×</button>
+                <div class="row-actions">
+                    <button type="button" class="row-btn split-btn" title="この行から後ろを新しい枝線タブへ分離">✂</button>
+                    <button type="button" class="row-btn ins-btn" title="下に行を挿入">＋</button>
+                    <button type="button" class="row-btn del-btn" title="この行を削除">−</button>
                 </div>
             </td>
         `;
@@ -855,7 +868,7 @@ function renderRouteTable() {
         rowChk.addEventListener('change', (e) => {
             if (e.target.checked) selectedRowIndices.add(idx);
             else selectedRowIndices.delete(idx);
-            tr.className = e.target.checked ? 'bg-blue-50' : '';
+            tr.className = e.target.checked ? 'is-selected' : '';
             if (chkAll) chkAll.checked = segs.length > 0 && selectedRowIndices.size === segs.length;
             updateBulkActionBar();
         });
@@ -936,7 +949,7 @@ function updateContinuityBanner(segs) {
     }
     const text = gaps.slice(0, 3).map(g => `${g.index + 1}行目(${escapeHtml(g.prevTarget)} ≠ ${escapeHtml(g.nextPt)})`).join('、');
     const extra = gaps.length > 3 ? ` 他${gaps.length - 3}件` : '';
-    banner.innerHTML = `<strong>⚠ 測点がつながっていない箇所があります:</strong> ${text}${extra}（縦断図上は順番通りに接続して作図します）`;
+    banner.innerHTML = `<strong>測点がつながっていない箇所があります:</strong> ${text}${extra}（縦断図上は順番通りに接続して作図します）`;
     banner.classList.remove('hidden');
 }
 
@@ -1132,14 +1145,13 @@ function updateResultTable() {
     tbody.innerHTML = '';
     currentResults.forEach(r => {
         const tr = document.createElement('tr');
-        tr.className = 'border-b hover:bg-gray-50';
         tr.innerHTML = `
-            <td class="p-2 border-r font-medium">${escapeHtml(r.pt)}</td>
-            <td class="p-2 border-r text-right">${formatNum(r.hDist)}</td>
-            <td class="p-2 border-r text-right">${formatNum(r.cDist)}</td>
-            <td class="p-2 border-r text-right">${formatNum(r.vDist)}</td>
-            <td class="p-2 border-r text-right text-blue-600 font-bold">${formatNum(r.elev)}</td>
-            <td class="p-2 text-right">${formatNum(r.grad, 1)}</td>
+            <td class="col-pt">${escapeHtml(r.pt)}</td>
+            <td class="num-cell">${formatNum(r.hDist)}</td>
+            <td class="num-cell">${formatNum(r.cDist)}</td>
+            <td class="num-cell">${formatNum(r.vDist)}</td>
+            <td class="num-cell elev-cell">${formatNum(r.elev)}</td>
+            <td class="num-cell">${formatNum(r.grad, 1)}</td>
         `;
         tbody.appendChild(tr);
     });
@@ -1578,27 +1590,27 @@ function renderPlanPickerRows() {
     tbody.innerHTML = '';
 
     if (rows.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="9" class="p-4 text-gray-400">該当する測線データがありません</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="9" class="empty-table-cell">該当する測線データがありません</td></tr>`;
     } else {
         rows.forEach((row, visIdx) => {
             const assigned = assignMap.get(row.id) || [];
             const badges = assigned.length > 0
-                ? assigned.map(r => `<span class="inline-block px-1.5 py-0.5 rounded text-[10px] font-bold text-white mr-0.5" style="background:${escapeHtml(r.color)}">${escapeHtml(r.name)}</span>`).join('')
-                : `<span class="text-gray-400 text-[11px]">未割当</span>`;
+                ? assigned.map(r => `<span class="picker-route-tag"><span class="route-dot" style="background:${escapeHtml(r.color)}"></span>${escapeHtml(r.name)}</span>`).join('')
+                : `<span class="picker-unassigned">未割当</span>`;
             const isChecked = pickerState.selectedIds.has(row.id);
 
             const tr = document.createElement('tr');
-            tr.className = `border-b hover:bg-blue-50 cursor-pointer ${isChecked ? 'bg-blue-50' : ''}`;
+            tr.className = isChecked ? 'is-selected' : '';
             tr.innerHTML = `
-                <td class="p-1.5 border-r"><input type="checkbox" ${isChecked ? 'checked' : ''} class="pointer-events-none"></td>
-                <td class="p-1.5 border-r text-gray-500">${row.rowIndex + 1}</td>
-                <td class="p-1.5 border-r font-medium">${escapeHtml(row.pt)}</td>
-                <td class="p-1.5 border-r font-medium">${escapeHtml(row.target)}</td>
-                <td class="p-1.5 border-r">${escapeHtml(row.azi)}</td>
-                <td class="p-1.5 border-r">${escapeHtml(row.vAngle)}</td>
-                <td class="p-1.5 border-r">${escapeHtml(row.sDist)}</td>
-                <td class="p-1.5 border-r">${row.isAux ? '<span class="text-amber-600 font-semibold">補助線</span>' : '測線'}</td>
-                <td class="p-1.5">${badges}</td>
+                <td><input type="checkbox" ${isChecked ? 'checked' : ''} style="pointer-events:none"></td>
+                <td style="color:var(--ink-muted)">${row.rowIndex + 1}</td>
+                <td style="font-weight:600">${escapeHtml(row.pt)}</td>
+                <td style="font-weight:600">${escapeHtml(row.target)}</td>
+                <td>${escapeHtml(row.azi)}</td>
+                <td>${escapeHtml(row.vAngle)}</td>
+                <td>${escapeHtml(row.sDist)}</td>
+                <td>${row.isAux ? '<span class="picker-aux-label">補助線</span>' : '測線'}</td>
+                <td>${badges}</td>
             `;
 
             tr.addEventListener('click', (e) => {

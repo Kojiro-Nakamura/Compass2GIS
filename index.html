@@ -2,13 +2,19 @@
 <html lang="ja">
   <head>
     <meta charset="UTF-8" />
-    <meta name="google" content="notranslate">
+    <meta name="google" content="notranslate" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>コンパスtoGIS（ブラウザ版） v1.2.7</title>
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
     <link rel="stylesheet" href="/style.css" />
 
-    <meta name="theme-color" content="#059669" />
+    <meta name="theme-color" content="#14533C" />
     <link rel="apple-touch-icon" href="./favicon.svg" />
     <meta
       name="description"
@@ -16,20 +22,89 @@
     />
   </head>
   <body>
-    <div class="header">
-      <h1>🌍 コンパスtoGIS（ブラウザ版） v1.2.7</h1>
-    </div>
+    <header class="header">
+      <div class="brand">
+        <svg
+          class="brand-mark"
+          viewBox="0 0 24 24"
+          fill="none"
+          aria-hidden="true"
+        >
+          <rect
+            x="1.5"
+            y="1.5"
+            width="21"
+            height="21"
+            rx="5"
+            fill="#111D18"
+            stroke="#14533C"
+            stroke-width="1.5"
+          />
+          <circle
+            cx="12"
+            cy="12"
+            r="7.2"
+            stroke="#9CC5B4"
+            stroke-width="1"
+            opacity="0.55"
+          />
+          <polygon points="12,4.5 14.3,12 12,10.9" fill="#B4232C" />
+          <polygon points="12,4.5 9.7,12 12,10.9" fill="#D93843" />
+          <polygon points="12,19.5 14.3,12 12,13.1" fill="#D6DFDA" />
+          <polygon points="12,19.5 9.7,12 12,13.1" fill="#FFFFFF" />
+          <circle cx="12" cy="12" r="1.4" fill="#FFFFFF" />
+        </svg>
+        <h1>
+          <span>コンパスtoGIS</span>
+          <span class="app-version">v1.2.7</span>
+        </h1>
+      </div>
 
-    <div class="container">
-      <div class="sidebar">
-        <div class="controls">
+      <button
+        type="button"
+        id="btnHeaderMenu"
+        class="header-menu-toggle"
+        aria-expanded="false"
+        aria-controls="headerCommands"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <line x1="4" y1="6" x2="20" y2="6" />
+          <line x1="4" y1="12" x2="20" y2="12" />
+          <line x1="4" y1="18" x2="20" y2="18" />
+        </svg>
+        メニュー
+      </button>
+
+      <nav class="header-commands" id="headerCommands" aria-label="ファイル・出力操作">
+        <div class="cmd-group">
           <label
             id="lblLoadJSON"
             class="btn-file-load"
-            style="background-color: #3e6285; padding: 0 9px"
             title="測量データファイル（.json）を読み込む（フォルダやファイルを画面上にドロップしても開けます）"
           >
-            📂 測量データ読込<input
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.65"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path
+                d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"
+              />
+            </svg>
+            <span>データ読込</span>
+            <input
               type="file"
               id="inputFileJSON"
               accept=".json"
@@ -38,19 +113,48 @@
             />
           </label>
           <button
+            type="button"
             id="btnSaveJSON"
-            style="background-color: #2e5c8a; padding: 0 9px"
+            class="cmd-btn"
             title="測量データをJSONファイル（.json）として保存"
           >
-            💾 測量データ保存
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.65"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path
+                d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"
+              />
+              <path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7" />
+              <path d="M7 3v4a1 1 0 0 0 1 1h7" />
+            </svg>
+            <span>データ保存</span>
           </button>
           <label
             id="lblLoadMDB"
             class="btn-file-load"
-            style="background-color: #2b5b7a; padding: 0 9px"
             title="コンパスtoGISのMDBファイル（.mdb）を読み込む（画面上にドロップしても開けます）"
           >
-            📂 MDB読込<input
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.65"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <ellipse cx="12" cy="5" rx="9" ry="3" />
+              <path d="M3 5v14a9 3 0 0 0 18 0V5" />
+              <path d="M3 12a9 3 0 0 0 18 0" />
+            </svg>
+            <span>MDB読込</span>
+            <input
               type="file"
               id="inputFileMDB"
               accept=".mdb"
@@ -59,15 +163,120 @@
             />
           </label>
           <button
+            type="button"
             id="btnSaveMDB"
-            style="background-color: #1e4d6b; padding: 0 9px"
+            class="cmd-btn"
             title="コンパスtoGISのMDBファイル（.mdb）にデータを上書き・追加保存"
           >
-            🗄️ MDB保存
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.65"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <ellipse cx="12" cy="5" rx="9" ry="3" />
+              <path d="M3 5v14a9 3 0 0 0 18 0v-3" />
+              <path d="M3 12a9 3 0 0 0 9 3" />
+              <path d="M19 15v6" />
+              <path d="m16 18 3 3 3-3" />
+            </svg>
+            <span>MDB保存</span>
+          </button>
+        </div>
+
+        <div class="cmd-divider" aria-hidden="true"></div>
+
+        <div class="cmd-group">
+          <button
+            type="button"
+            id="btnExportGeoJSON"
+            class="cmd-btn"
+            title="GeoJSON形式で出力"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.65"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="10" />
+              <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+              <path d="M2 12h20" />
+            </svg>
+            <span>GeoJSON</span>
           </button>
           <button
+            type="button"
+            id="btnExportShapefile"
+            class="cmd-btn"
+            title="シェープファイル一式（ポリゴン・ライン・ポイント）をZIP形式で出力"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.65"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path
+                d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"
+              />
+              <path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65" />
+              <path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65" />
+            </svg>
+            <span>Shapefile</span>
+          </button>
+          <button type="button" id="btnExportHTML" class="cmd-btn">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.65"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path
+                d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"
+              />
+              <path d="M14 2v4a2 2 0 0 0 2 2h4" />
+              <path d="M8 13h8" />
+              <path d="M8 17h5" />
+            </svg>
+            <span>平面図出力</span>
+          </button>
+        </div>
+
+        <div class="cmd-divider" aria-hidden="true"></div>
+
+        <div class="cmd-group">
+          <button type="button" id="btnProfile" class="btn-primary">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M3 3v18h18" />
+              <path d="m19 9-5 5-4-4-3 3" />
+            </svg>
+            <span>縦断図を作成</span>
+          </button>
+          <button
+            type="button"
             id="btnSurvey"
-            style="background-color: #059669; margin-left: 4px"
+            class="cmd-btn cmd-btn--muted"
             title="アンケートにご協力ください"
             onclick="
               window.open(
@@ -76,88 +285,99 @@
               )
             "
           >
-            📝 アンケート
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.65"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path
+                d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"
+              />
+            </svg>
+            <span>アンケート</span>
           </button>
+        </div>
+      </nav>
+    </header>
 
-          <div style="display: flex; gap: 4px; margin-left: auto">
+    <div class="mobile-view-bar" role="tablist" aria-label="表示切替">
+      <div class="segmented-control">
+        <button
+          type="button"
+          id="btnMobileData"
+          class="mobile-view-btn is-active"
+          role="tab"
+          aria-selected="true"
+        >
+          測量データ
+        </button>
+        <button
+          type="button"
+          id="btnMobileCanvas"
+          class="mobile-view-btn"
+          role="tab"
+          aria-selected="false"
+        >
+          図面・地図
+        </button>
+      </div>
+    </div>
+
+    <div class="container">
+      <aside class="sidebar">
+        <div class="sidebar-utility">
+          <div class="segmented-control" role="group" aria-label="履歴操作">
             <button
+              type="button"
               id="btnUndo"
-              style="
-                background-color: #9ca3af;
-                padding: 0;
-                width: 28px;
-                height: 28px;
-                font-size: 1.1rem;
-                border-radius: 4px;
-              "
+              class="seg-btn"
               title="元に戻す (Ctrl+Z)"
+              aria-label="元に戻す"
               disabled
             >
-              ↩️
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.75"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M9 14 4 9l5-5" />
+                <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11" />
+              </svg>
             </button>
             <button
+              type="button"
               id="btnRedo"
-              style="
-                background-color: #9ca3af;
-                padding: 0;
-                width: 28px;
-                height: 28px;
-                font-size: 1.1rem;
-                border-radius: 4px;
-              "
+              class="seg-btn"
               title="やり直す (Ctrl+Y)"
+              aria-label="やり直す"
               disabled
             >
-              ↪️
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.75"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="m15 14 5-5-5-5" />
+                <path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13" />
+              </svg>
             </button>
           </div>
 
-          <div style="flex-basis: 100%; height: 0"></div>
-
-          <button id="btnExportGeoJSON" style="background-color: #664f82">
-            🌐 GeoJSON出力
-          </button>
-          <button
-            id="btnExportShapefile"
-            style="background-color: #3b6e52"
-            title="シェープファイル一式（ポリゴン・ライン・ポイント）をZIP形式で出力"
-          >
-            🗂️ シェープファイル出力
-          </button>
-          <button
-            id="btnExportHTML"
-            style="background-color: #217270"
-          >
-            📄 平面図出力
-          </button>
-          <button
-            id="btnProfile"
-            style="background-color: #b36a22"
-          >
-            📈 縦断図を作成
-          </button>
-
-          <div
-            style="
-              display: flex;
-              align-items: center;
-              gap: 5px;
-              font-size: 0.85rem;
-              color: #4b5563;
-              margin-left: auto;
-            "
-          >
-            <strong>🏷️ 測点名表示:</strong>
-            <select
-              id="selNodeLabelInterval"
-              style="
-                padding: 2px 4px;
-                border: 1px solid #ccc;
-                border-radius: 3px;
-                font-size: 0.8rem;
-                background: #fff;
-              "
-            >
+          <div class="label-interval-group">
+            <label for="selNodeLabelInterval">測点名表示</label>
+            <select id="selNodeLabelInterval" class="field-select">
               <option value="1">すべて</option>
               <option value="2">2測点ごと</option>
               <option value="5" selected>5測点ごと</option>
@@ -167,274 +387,181 @@
           </div>
         </div>
 
-        <div
-          class="settings-bar"
-          style="
-            padding: 6px 10px;
-            border-bottom: 1px solid var(--border-color);
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-            background: var(--sidebar-bg);
-          "
-        >
-          <div
-            style="
-              font-size: 0.75rem;
-              display: flex;
-              flex-direction: column;
-              gap: 4px;
-              background: #fff;
-              padding: 6px 8px;
-              border: 1px solid #e5e7eb;
-              border-radius: 4px;
-            "
-          >
-            <div
-              style="
-                display: flex;
-                align-items: center;
-                gap: 6px;
-                flex-wrap: wrap;
-              "
-            >
-              <strong>🌍 BP座標：</strong>
-              <span
-                >緯度：<input
+        <div class="settings-bar">
+          <div class="setting-row">
+            <div class="setting-fields">
+              <span class="setting-label">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.75"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+                  <circle cx="12" cy="10" r="3" />
+                </svg>
+                BP座標
+              </span>
+              <label class="inline-field">
+                緯度
+                <input
                   type="number"
                   id="inputLat"
+                  class="input-coord"
                   value="34.097294"
                   step="0.0001"
-                  style="
-                    width: 70px;
-                    padding: 1px 2px;
-                    font-size: 0.75rem;
-                    border: 1px solid #ccc;
-                    border-radius: 2px;
-                  "
-              /></span>
-              <span
-                >経度：<input
+                />
+              </label>
+              <label class="inline-field">
+                経度
+                <input
                   type="number"
                   id="inputLon"
+                  class="input-coord"
                   value="135.434808"
                   step="0.0001"
-                  style="
-                    width: 75px;
-                    padding: 1px 2px;
-                    font-size: 0.75rem;
-                    border: 1px solid #ccc;
-                    border-radius: 2px;
-                  "
-              /></span>
+                />
+              </label>
+            </div>
+            <div class="inline-actions">
               <button
+                type="button"
                 id="btnOpenDMSModal"
-                class="small"
-                style="
-                  background: #664f82;
-                  padding: 2px 4px;
-                  height: 20px;
-                  font-size: 0.7rem;
-                "
+                class="action-link"
                 title="様々な形式の緯度経度（10進数や度分秒など）を解析して入力"
               >
                 貼付け
               </button>
               <button
+                type="button"
                 id="btnCopyLatLon"
-                class="small"
-                style="
-                  background: #2e5c8a;
-                  padding: 2px 4px;
-                  height: 20px;
-                  font-size: 0.7rem;
-                "
+                class="action-link"
                 title="現在の緯度経度をクリップボードにコピー"
               >
                 コピー
               </button>
             </div>
-            <div
-              style="
-                display: flex;
-                align-items: center;
-                gap: 6px;
-                flex-wrap: wrap;
-              "
-            >
-              <strong>🧭 偏角（西偏）：</strong>
-              <span
-                ><input
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-fields">
+              <span class="setting-label">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.75"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="12" cy="12" r="10" />
+                  <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
+                </svg>
+                偏角(西偏)
+              </span>
+              <label class="inline-field">
+                <input
                   type="number"
                   id="inputDeclination"
+                  class="input-decl"
                   value="0.00"
                   step="0.1"
-                  style="
-                    width: 50px;
-                    padding: 1px 2px;
-                    font-size: 0.75rem;
-                    border: 1px solid #ccc;
-                    border-radius: 2px;
-                  "
-                />度</span
-              >
+                />
+                度
+              </label>
+              <label class="check-option">
+                <input type="checkbox" id="chkMagDeclination" checked />
+                磁気偏角補正
+              </label>
+            </div>
+            <div class="inline-actions">
               <button
+                type="button"
                 id="btnCalcMag"
-                class="small"
-                style="
-                  background: #217270;
-                  padding: 2px 6px;
-                  height: 20px;
-                  font-size: 0.7rem;
-                "
+                class="action-link action-link--accent"
                 title="国土地理院の近似式(2020年)から計算"
               >
                 計算
               </button>
               <button
+                type="button"
                 id="btnCopyDeclination"
-                class="small"
-                style="
-                  background: #2e5c8a;
-                  padding: 2px 4px;
-                  height: 20px;
-                  font-size: 0.7rem;
-                "
+                class="action-link"
                 title="現在の偏角をクリップボードにコピー"
               >
                 コピー
               </button>
-              <label
-                style="
-                  display: flex;
-                  align-items: center;
-                  gap: 4px;
-                  font-size: 0.7rem;
-                  cursor: pointer;
-                  margin-left: 2px;
-                "
-              >
-                <input
-                  type="checkbox"
-                  id="chkMagDeclination"
-                  checked
-                  style="margin: 0"
-                />
-                磁気偏角補正を行う
-              </label>
             </div>
           </div>
-          <div
-            style="
-              display: flex;
-              align-items: center;
-              flex-wrap: wrap;
-              gap: 6px;
-              margin-top: 0;
-            "
-          >
-            <label
-              style="
-                display: flex;
-                align-items: center;
-                gap: 4px;
-                font-size: 0.75rem;
-                cursor: pointer;
-                font-weight: 600;
-              "
-            >
-              <input
-                type="checkbox"
-                id="chkCompassAdjustment"
-                checked
-                style="margin: 0"
-              />
-              閉合を行う
-            </label>
-            <button
-              id="btnCopyClosureInfo"
-              class="small"
-              style="
-                background-color: #2e5c8a;
-                color: white;
-                height: 20px;
-                font-size: 0.7rem;
-                padding: 2px 4px;
-              "
-              title="閉合状況をクリップボードにコピー"
-            >
-              📋 コピー
-            </button>
-            <span
-              id="closureInfo"
-              style="font-size: 0.75rem; display: none"
-            ></span>
+
+          <div class="closure-row">
+            <div class="closure-controls">
+              <label class="check-option">
+                <input type="checkbox" id="chkCompassAdjustment" checked />
+                <strong>閉合を行う</strong>
+              </label>
+              <button
+                type="button"
+                id="btnCopyClosureInfo"
+                class="action-link"
+                title="閉合状況をクリップボードにコピー"
+              >
+                コピー
+              </button>
+            </div>
+            <span id="closureInfo" style="display: none"></span>
           </div>
         </div>
 
         <div id="areaResults"></div>
 
-        <div
-          class="attr-table-container"
-          style="
-            padding: 6px 10px;
-            border-bottom: 1px solid var(--border-color);
-            background: var(--sidebar-bg);
-          "
-        >
-          <div
-            style="
-              font-size: 0.85rem;
-              font-weight: bold;
-              margin-bottom: 2px;
-              color: #4b5563;
-              display: flex;
-              justify-content: flex-start;
-              align-items: center;
-              gap: 10px;
-            "
-          >
-            <span>🏷️ 属性</span>
-            <div style="display: flex; gap: 4px">
+        <section class="attr-table-container">
+          <div class="section-header">
+            <button
+              type="button"
+              id="btnToggleAttrSection"
+              class="section-toggle"
+              aria-expanded="true"
+            >
+              <svg
+                class="section-chevron"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+              <span>属性</span>
+            </button>
+            <div class="inline-actions">
               <button
+                type="button"
                 id="btnPasteAttr"
-                class="small"
-                style="
-                  background-color: #b36a22;
-                  color: white;
-                  height: 20px;
-                  font-size: 0.7rem;
-                  padding: 2px 4px;
-                "
+                class="action-link"
                 title="Excelなどから属性データを貼り付け"
               >
-                📋 貼付け
+                貼付け
               </button>
               <button
+                type="button"
                 id="btnCopyAttr"
-                class="small"
-                style="
-                  background-color: #2e5c8a;
-                  color: white;
-                  height: 20px;
-                  font-size: 0.7rem;
-                  padding: 2px 4px;
-                "
+                class="action-link"
                 title="現在の属性データをクリップボードにコピー"
               >
-                📋 コピー
+                コピー
               </button>
             </div>
           </div>
-          <div
-            style="
-              max-height: 180px;
-              overflow-y: auto;
-              border: 1px solid var(--border-color);
-              border-radius: 2px;
-            "
-          >
-            <table style="border-style: hidden; margin: 0">
+          <div class="attr-table-scroll">
+            <table>
               <thead>
                 <tr>
                   <th style="width: 40%">項目名</th>
@@ -445,74 +572,43 @@
               <tbody id="attrTableBody"></tbody>
             </table>
           </div>
-        </div>
+        </section>
 
-        <div style="padding: 6px 10px 4px 10px; background: var(--sidebar-bg)">
-          <div
-            style="
-              font-size: 0.85rem;
-              font-weight: bold;
-              margin-bottom: 2px;
-              color: #4b5563;
-              display: flex;
-              justify-content: flex-start;
-              align-items: center;
-              gap: 10px;
-            "
-          >
-            <span>🏷️ 測量データ</span>
-            <div style="display: flex; gap: 4px">
-              <button
-                id="btnPasteClipboard"
-                class="small"
-                style="
-                  background-color: #b36a22;
-                  color: white;
-                  height: 20px;
-                  font-size: 0.7rem;
-                  padding: 2px 4px;
-                "
-                title="クリップボードから貼り付け"
-              >
-                📋 貼付け
-              </button>
-              <button
-                id="btnCopyClipboard"
-                class="small"
-                style="
-                  background-color: #2e5c8a;
-                  color: white;
-                  height: 20px;
-                  font-size: 0.7rem;
-                  padding: 2px 4px;
-                "
-                title="現在のデータをクリップボードにコピー"
-              >
-                📋 コピー
-              </button>
-              <button
-                id="btnClear"
-                class="small danger"
-                style="height: 20px; font-size: 0.7rem; padding: 2px 4px"
-                title="すべてのデータをクリア"
-              >
-                🗑️ クリア
-              </button>
-              <button
-                id="btnLoadDemo"
-                class="small"
-                style="
-                  background-color: #596068;
-                  color: white;
-                  height: 20px;
-                  font-size: 0.7rem;
-                  padding: 2px 4px;
-                "
-                title="デモデータを読み込む"
-              >
-                ✨ デモデータ
-              </button>
-            </div>
+        <div class="section-header">
+          <h2 class="section-heading">測量データ</h2>
+          <div class="inline-actions">
+            <button
+              type="button"
+              id="btnPasteClipboard"
+              class="action-link"
+              title="クリップボードから貼り付け"
+            >
+              貼付け
+            </button>
+            <button
+              type="button"
+              id="btnCopyClipboard"
+              class="action-link"
+              title="現在のデータをクリップボードにコピー"
+            >
+              コピー
+            </button>
+            <button
+              type="button"
+              id="btnLoadDemo"
+              class="action-link"
+              title="デモデータを読み込む"
+            >
+              デモ
+            </button>
+            <button
+              type="button"
+              id="btnClear"
+              class="action-link action-link--danger"
+              title="すべてのデータをクリア"
+            >
+              クリア
+            </button>
           </div>
         </div>
 
@@ -520,153 +616,199 @@
           <table id="dataTable">
             <thead>
               <tr>
-                <th style="width: 5%" title="縦断図に含める">
+                <th class="col-profile" title="縦断図に含める">
                   <input type="checkbox" id="chkAllProfile" checked />
                 </th>
-                <th style="width: 15%">器械点</th>
-                <th style="width: 15%">視準点</th>
-                <th style="width: 15%">
-                  方位角<br /><span
-                    style="font-size: 0.7em; font-weight: normal"
-                    >(度.分)</span
-                  >
+                <th class="col-station">器械点</th>
+                <th class="col-station">視準点</th>
+                <th class="col-az">
+                  方位角<span class="th-unit">(度.分)</span>
                 </th>
-                <th style="width: 15%">
-                  高低角<br /><span
-                    style="font-size: 0.7em; font-weight: normal"
-                    >(度.分)</span
-                  >
+                <th class="col-el">
+                  高低角<span class="th-unit">(度.分)</span>
                 </th>
-                <th style="width: 15%">
-                  斜距離<br /><span
-                    style="font-size: 0.7em; font-weight: normal"
-                    >(m)</span
-                  >
+                <th class="col-sd">
+                  斜距離<span class="th-unit">(m)</span>
                 </th>
-                <th style="width: 10%">補助線</th>
+                <th class="col-aux">補助線</th>
                 <th class="action-col">操作</th>
               </tr>
             </thead>
             <tbody id="tableBody"></tbody>
           </table>
         </div>
-      </div>
+      </aside>
 
-      <div class="canvas-container" id="canvasContainer">
+      <main class="canvas-container" id="canvasContainer">
         <div class="canvas-buttons">
-          <div
-            style="
-              display: flex;
-              gap: 4px;
-              background: rgba(255, 255, 255, 0.9);
-              padding: 4px;
-              border-radius: 6px;
-              box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-            "
-          >
+          <div class="canvas-dock" role="group" aria-label="作図・編集ツール">
             <button
+              type="button"
               id="btnModeSelect"
               class="icon-btn"
               title="図形を選択してプロパティ変更・回転"
+              aria-label="選択ツール"
             >
-              👆
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.75"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="m3 3 7.07 16.97 2.51-7.39 7.39-2.51L3 3z" />
+                <path d="m13 13 6 6" />
+              </svg>
             </button>
             <button
+              type="button"
               id="btnModePan"
               class="icon-btn active-btn"
               title="移動・ズーム（図形を掴んで動かす）"
+              aria-label="移動・ズームツール"
             >
-              ✋
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.75"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2" />
+                <path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2" />
+                <path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8" />
+                <path
+                  d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"
+                />
+              </svg>
             </button>
             <button
+              type="button"
               id="btnModeText"
               class="icon-btn"
               title="テキストを追加（クリックで配置）"
+              aria-label="テキスト追加ツール"
             >
-              🔤
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.75"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <polyline points="4 7 4 4 20 4 20 7" />
+                <line x1="9" y1="20" x2="15" y2="20" />
+                <line x1="12" y1="4" x2="12" y2="20" />
+              </svg>
             </button>
             <button
+              type="button"
               id="btnModeLine"
               class="icon-btn"
               title="連続線を追加（クリックで頂点追加、右クリックで確定）"
+              aria-label="連続線追加ツール"
             >
-              〰️
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.75"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="5" cy="17" r="2" />
+                <circle cx="12" cy="7" r="2" />
+                <circle cx="19" cy="14" r="2" />
+                <path d="m6.5 15 4-6" />
+                <path d="m13.5 8.5 4 4" />
+              </svg>
             </button>
             <button
+              type="button"
               id="btnModeErase"
               class="icon-btn"
               title="追加した図形を削除（クリックで削除）"
+              aria-label="削除ツール"
             >
-              🧽
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.75"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21" />
+                <path d="M22 21H7" />
+                <path d="m5 11 9 9" />
+              </svg>
             </button>
           </div>
-          <div
-            style="
-              display: flex;
-              gap: 4px;
-              background: rgba(255, 255, 255, 0.9);
-              padding: 4px;
-              border-radius: 6px;
-              box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-            "
-          >
+
+          <div class="canvas-dock" role="group" aria-label="表示切替">
             <button
+              type="button"
               id="btnZoomFit"
               class="icon-btn"
               title="図形全体が画面に収まるように表示をリセットします"
-              style="
-                font-size: 0.8rem;
-                font-weight: bold;
-                width: auto;
-                padding: 0 10px;
-              "
             >
-              🔍 全体表示
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.75"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M15 3h6v6" />
+                <path d="M9 21H3v-6" />
+                <path d="M21 3l-7 7" />
+                <path d="M3 21l7-7" />
+              </svg>
+              <span>全体表示</span>
             </button>
-            <button
-              id="btnToggleMap"
-              class="icon-btn"
-              style="
-                font-size: 0.8rem;
-                font-weight: bold;
-                width: auto;
-                padding: 0 10px;
-              "
-            >
-              🗺️ 地図ビュー
+            <button type="button" id="btnToggleMap" class="icon-btn">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.75"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21" />
+                <line x1="9" y1="3" x2="9" y2="18" />
+                <line x1="15" y1="6" x2="15" y2="21" />
+              </svg>
+              <span class="btn-label">地図ビュー</span>
             </button>
           </div>
         </div>
 
         <div id="propertyPanel" class="property-panel" style="display: none">
-          <div
-            style="
-              font-size: 0.8rem;
-              font-weight: bold;
-              margin-bottom: 2px;
-              color: #4b5563;
-              border-bottom: 1px solid #e5e7eb;
-              padding-bottom: 4px;
-            "
-          >
-            🎨 プロパティ
+          <div class="property-header">
+            <span>選択図形のプロパティ</span>
           </div>
           <div class="prop-row">
-            <label>色:</label
-            ><input type="color" id="propColor" value="#059669" />
+            <label for="propColor">色</label>
+            <input type="color" id="propColor" value="#14533C" />
           </div>
           <div class="prop-row" id="rowLineWidth">
-            <label>太さ:</label
-            ><input
-              type="number"
-              id="propLineWidth"
-              min="1"
-              max="20"
-              value="2"
-            />
+            <label for="propLineWidth">太さ</label>
+            <input type="number" id="propLineWidth" min="1" max="20" value="2" />
           </div>
           <div class="prop-row" id="rowLineStyle">
-            <label>線種:</label>
+            <label for="propLineStyle">線種</label>
             <select id="propLineStyle">
               <option value="solid">実線</option>
               <option value="dashed">破線</option>
@@ -674,34 +816,22 @@
             </select>
           </div>
           <div class="prop-row" id="rowFontSize" style="display: none">
-            <label>サイズ:</label
-            ><input
-              type="number"
-              id="propFontSize"
-              min="8"
-              max="100"
-              value="14"
-            />
+            <label for="propFontSize">サイズ</label>
+            <input type="number" id="propFontSize" min="8" max="100" value="14" />
           </div>
-          <div
-            style="
-              display: flex;
-              justify-content: space-between;
-              margin-top: 8px;
-            "
-          >
+          <div class="property-footer">
             <button
+              type="button"
               id="btnDeleteProp"
-              class="small danger"
-              style="height: 20px"
+              class="btn btn-compact btn-danger-ghost"
               title="選択中の図形を削除"
             >
-              🗑️ 削除
+              削除
             </button>
             <button
+              type="button"
               id="btnCloseProp"
-              class="small"
-              style="background-color: #9ca3af; height: 20px"
+              class="btn btn-compact"
             >
               閉じる
             </button>
@@ -711,49 +841,36 @@
         <canvas id="previewCanvas"></canvas>
         <div id="tooltip" class="tooltip"></div>
         <div id="mapContainer"></div>
-      </div>
+      </main>
     </div>
 
     <!-- Modals -->
     <div id="pasteModal" class="modal">
       <div class="modal-content">
-        <h3>データを貼り付け</h3>
-        <p style="font-size: 0.85rem; color: #4b5563; margin-bottom: 10px">
-          Excelなどでコピーしたデータを下の枠内に貼り付け（Ctrl+V または
-          Cmd+V）して、「反映」を押してください。
-        </p>
-        <textarea
-          id="pasteArea"
-          rows="10"
-          placeholder="器械点&#9;視準点&#9;方位角&#9;高低角&#9;斜距離"
-        ></textarea>
-        <div style="margin-top: 10px; font-size: 0.85rem">
-          <label
-            style="
-              display: flex;
-              align-items: center;
-              gap: 5px;
-              cursor: pointer;
-            "
-            ><input
-              type="checkbox"
-              id="chkConvertEPtoBP"
-              checked
-            />最後の視準点が「E.P」等の場合、自動で最初の器械点に変換して閉合させる</label
-          >
+        <div class="modal-header">
+          <h3>データを貼り付け</h3>
         </div>
-        <div
-          style="
-            text-align: right;
-            margin-top: 15px;
-            display: flex;
-            justify-content: flex-end;
-            gap: 10px;
-          "
-        >
-          <button id="btnCancelPaste" style="background: #7c848c">
-            キャンセル</button
-          ><button id="btnApplyPaste" style="background-color: #b36a22">
+        <div class="modal-body">
+          <p class="modal-desc">
+            Excelなどでコピーしたデータを下の枠内に貼り付け（Ctrl+V または
+            Cmd+V）して、「反映」を押してください。
+          </p>
+          <textarea
+            id="pasteArea"
+            class="modal-textarea"
+            rows="10"
+            placeholder="器械点&#9;視準点&#9;方位角&#9;高低角&#9;斜距離"
+          ></textarea>
+          <label class="check-option">
+            <input type="checkbox" id="chkConvertEPtoBP" checked />
+            最後の視準点が「E.P」等の場合、自動で最初の器械点に変換して閉合させる
+          </label>
+        </div>
+        <div class="modal-footer">
+          <button type="button" id="btnCancelPaste" class="btn">
+            キャンセル
+          </button>
+          <button type="button" id="btnApplyPaste" class="btn-primary">
             反映
           </button>
         </div>
@@ -762,28 +879,25 @@
 
     <div id="dmsModal" class="modal">
       <div class="modal-content">
-        <h3>座標の貼り付け</h3>
-        <p style="font-size: 0.85rem; color: #4b5563; margin-bottom: 10px">
-          以下の形式に対応しています。<br />・Google Map形式 (例: 34.21913,
-          135.29695)<br />・度分秒(N/E)形式 (例: 34°13'09.8"N 135°17'45.0"E)<br />・改行で緯度・経度を分けた形式
-        </p>
-        <textarea
-          id="dmsArea"
-          rows="10"
-          placeholder="34.2191345, 135.2969549&#10;または&#10;34°13'09.8&quot;N 135°17'45.0&quot;E"
-        ></textarea>
-        <div
-          style="
-            text-align: right;
-            margin-top: 15px;
-            display: flex;
-            justify-content: flex-end;
-            gap: 10px;
-          "
-        >
-          <button id="btnCancelDMS" style="background: #7c848c">
-            キャンセル</button
-          ><button id="btnApplyDMS" style="background-color: #664f82">
+        <div class="modal-header">
+          <h3>座標の貼り付け</h3>
+        </div>
+        <div class="modal-body">
+          <p class="modal-desc">
+            以下の形式に対応しています。<br />・Google Map形式 (例: 34.21913,
+            135.29695)<br />・度分秒(N/E)形式 (例: 34°13'09.8"N
+            135°17'45.0"E)<br />・改行で緯度・経度を分けた形式
+          </p>
+          <textarea
+            id="dmsArea"
+            class="modal-textarea"
+            rows="8"
+            placeholder="34.2191345, 135.2969549&#10;または&#10;34°13'09.8&quot;N 135°17'45.0&quot;E"
+          ></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" id="btnCancelDMS" class="btn">キャンセル</button>
+          <button type="button" id="btnApplyDMS" class="btn-primary">
             変換して反映
           </button>
         </div>
@@ -792,27 +906,25 @@
 
     <div id="attrPasteModal" class="modal">
       <div class="modal-content">
-        <h3>属性データを貼り付け</h3>
-        <p style="font-size: 0.85rem; color: #4b5563; margin-bottom: 10px">
-          Excelなどでコピーしたデータを下の枠内に貼り付けして、「反映」を押してください。<br />・<strong>「項目名」と「値」の2列</strong>をコピーした場合：全体を置き換えます。<br />・<strong>「値」の1列のみ</strong>をコピーした場合：現在の項目名に対して値を上書きします。
-        </p>
-        <textarea
-          id="attrPasteArea"
-          rows="6"
-          placeholder="項目名&#9;値&#10;項目名&#9;値"
-        ></textarea>
-        <div
-          style="
-            text-align: right;
-            margin-top: 15px;
-            display: flex;
-            justify-content: flex-end;
-            gap: 10px;
-          "
-        >
-          <button id="btnCancelAttrPaste" style="background: #7c848c">
-            キャンセル</button
-          ><button id="btnApplyAttrPaste" style="background-color: #b36a22">
+        <div class="modal-header">
+          <h3>属性データを貼り付け</h3>
+        </div>
+        <div class="modal-body">
+          <p class="modal-desc">
+            Excelなどでコピーしたデータを下の枠内に貼り付けして、「反映」を押してください。<br />・<strong>「項目名」と「値」の2列</strong>をコピーした場合：全体を置き換えます。<br />・<strong>「値」の1列のみ</strong>をコピーした場合：現在の項目名に対して値を上書きします。
+          </p>
+          <textarea
+            id="attrPasteArea"
+            class="modal-textarea"
+            rows="6"
+            placeholder="項目名&#9;値&#10;項目名&#9;値"
+          ></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" id="btnCancelAttrPaste" class="btn">
+            キャンセル
+          </button>
+          <button type="button" id="btnApplyAttrPaste" class="btn-primary">
             反映
           </button>
         </div>
@@ -820,479 +932,183 @@
     </div>
 
     <div id="exportModal" class="modal">
-      <div class="modal-content" style="max-width: 400px">
-        <h3 id="exportModalTitle" style="margin-top: 0; font-size: 1.1rem">
-          ファイルの保存
-        </h3>
-        <p style="font-size: 0.85rem; color: #4b5563; margin-bottom: 10px">
-          出力するファイル名を入力してください。
-        </p>
-        <div
-          style="
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            margin-bottom: 15px;
-          "
-        >
-          <input
-            type="text"
-            id="inputExportFileName"
-            value="compass_survey_data"
-            style="
-              flex: 1;
-              padding: 8px;
-              border: 1px solid #d1d5db;
-              border-radius: 4px;
-              font-size: 0.9rem;
-            "
-          />
-          <span id="exportExtension" style="font-size: 0.9rem; color: #4b5563"
-            >.json</span
-          >
+      <div class="modal-content modal-content--md">
+        <div class="modal-header">
+          <h3 id="exportModalTitle">ファイルの保存</h3>
         </div>
-        <div
-          id="htmlExportOptions"
-          style="
-            display: none;
-            margin-bottom: 15px;
-            background: #f9fafb;
-            padding: 10px;
-            border: 1px solid #e5e7eb;
-            border-radius: 4px;
-          "
-        >
-          <div
-            style="
-              font-size: 0.85rem;
-              font-weight: bold;
-              margin-bottom: 8px;
-              color: #4b5563;
-            "
-          >
-            📄 用紙設定（印刷・PDF化用）
-          </div>
-          <div
-            style="
-              display: flex;
-              gap: 20px;
-              font-size: 0.85rem;
-              margin-bottom: 8px;
-            "
-          >
-            <label style="cursor: pointer"
-              ><input type="radio" name="paperSize" value="A4" checked />
-              A4</label
-            >
-            <label style="cursor: pointer"
-              ><input type="radio" name="paperSize" value="A3" /> A3</label
-            >
-            <label style="cursor: pointer"
-              ><input type="radio" name="paperSize" value="A2" /> A2</label
-            >
-            <label style="cursor: pointer"
-              ><input type="radio" name="paperSize" value="A1" /> A1</label
-            >
-            <label style="cursor: pointer"
-              ><input type="radio" name="paperSize" value="A0" /> A0</label
-            >
-          </div>
-          <div
-            style="
-              display: flex;
-              gap: 20px;
-              font-size: 0.85rem;
-              margin-bottom: 12px;
-            "
-          >
-            <label style="cursor: pointer"
-              ><input type="radio" name="paperOrientation" value="portrait" />
-              縦</label
-            >
-            <label style="cursor: pointer"
-              ><input
-                type="radio"
-                name="paperOrientation"
-                value="landscape"
-                checked
-              />
-              横</label
-            >
-          </div>
-          <div
-            style="
-              font-size: 0.85rem;
-              font-weight: bold;
-              margin-bottom: 8px;
-              color: #4b5563;
-            "
-          >
-            🔍 縮尺
-          </div>
-          <div
-            style="
-              display: flex;
-              gap: 12px;
-              font-size: 0.85rem;
-              flex-wrap: wrap;
-              align-items: center;
-            "
-          >
-            <label style="cursor: pointer"
-              ><input type="radio" name="printScale" value="auto" checked />
-              自動調整</label
-            >
-            <label style="cursor: pointer"
-              ><input type="radio" name="printScale" value="100" /> 1/100</label
-            >
-            <label style="cursor: pointer"
-              ><input type="radio" name="printScale" value="200" /> 1/200</label
-            >
-            <label style="cursor: pointer"
-              ><input type="radio" name="printScale" value="300" /> 1/300</label
-            >
-            <label style="cursor: pointer"
-              ><input type="radio" name="printScale" value="400" /> 1/400</label
-            >
-            <label style="cursor: pointer"
-              ><input type="radio" name="printScale" value="500" /> 1/500</label
-            >
-            <label style="cursor: pointer"
-              ><input type="radio" name="printScale" value="600" /> 1/600</label
-            >
-            <label style="cursor: pointer"
-              ><input type="radio" name="printScale" value="1000" />
-              1/1000</label
-            >
-            <label style="cursor: pointer"
-              ><input type="radio" name="printScale" value="2000" />
-              1/2000</label
-            >
-            <label style="cursor: pointer"
-              ><input type="radio" name="printScale" value="3000" />
-              1/3000</label
-            >
-            <label style="cursor: pointer"
-              ><input type="radio" name="printScale" value="4000" />
-              1/4000</label
-            >
-            <label style="cursor: pointer"
-              ><input type="radio" name="printScale" value="5000" />
-              1/5000</label
-            >
-            <label style="cursor: pointer"
-              ><input type="radio" name="printScale" value="6000" />
-              1/6000</label
-            >
-            <label
-              style="
-                cursor: pointer;
-                display: flex;
-                align-items: center;
-                gap: 4px;
-              "
-            >
-              <input
-                type="radio"
-                name="printScale"
-                value="custom"
-                id="radioCustomScale"
-              />
-              任意 1/
-              <input
-                type="number"
-                id="inputCustomScale"
-                value="1500"
-                style="
-                  width: 65px;
-                  padding: 2px;
-                  border: 1px solid #ccc;
-                  border-radius: 2px;
-                  font-size: 0.85rem;
-                "
-              />
-            </label>
-          </div>
-          <div
-            style="
-              font-size: 0.85rem;
-              font-weight: bold;
-              margin-top: 12px;
-              margin-bottom: 8px;
-              color: #4b5563;
-            "
-          >
-            📄 成果表の折り返し
-          </div>
-          <div style="display: flex; gap: 12px; font-size: 0.85rem">
-            <select
-              id="selSplitRows"
-              style="
-                padding: 4px;
-                border: 1px solid #ccc;
-                border-radius: 3px;
-                font-family: inherit;
-              "
-            >
-              <option value="0">折り返さない</option>
-              <option value="30">30行ごと</option>
-              <option value="40">40行ごと</option>
-              <option value="50" selected>50行ごと</option>
-              <option value="100">100行ごと</option>
-            </select>
-          </div>
-        </div>
-        <div
-          id="shpExportOptions"
-          style="
-            display: none;
-            margin-bottom: 15px;
-            background: #f9fafb;
-            padding: 10px;
-            border: 1px solid #e5e7eb;
-            border-radius: 4px;
-          "
-        >
-          <div
-            style="
-              font-size: 0.85rem;
-              font-weight: bold;
-              margin-bottom: 8px;
-              color: #4b5563;
-            "
-          >
-            🔤 文字コード（属性テーブル .dbf）
-          </div>
-          <div
-            style="
-              display: flex;
-              flex-direction: column;
-              gap: 6px;
-              font-size: 0.85rem;
-              margin-bottom: 10px;
-            "
-          >
-            <label
-              style="
-                cursor: pointer;
-                display: flex;
-                align-items: center;
-                gap: 6px;
-              "
-            >
-              <input type="radio" name="shpEncoding" value="SJIS" checked />
-              Shift_JIS (CP932)
-              <span style="font-size: 0.75rem; color: #6b7280"
-                >（森林GIS・ArcGIS等 / 推奨）</span
-              >
-            </label>
-            <label
-              style="
-                cursor: pointer;
-                display: flex;
-                align-items: center;
-                gap: 6px;
-              "
-            >
-              <input type="radio" name="shpEncoding" value="UTF-8" />
-              UTF-8
-              <span style="font-size: 0.75rem; color: #6b7280">（QGIS等）</span>
-            </label>
-          </div>
-          <div
-            style="
-              font-size: 0.75rem;
-              color: #4b5563;
-              background: #fff;
-              padding: 6px 8px;
-              border: 1px solid #e5e7eb;
-              border-radius: 3px;
-              line-height: 1.4;
-            "
-          >
-            📦 ポリゴン（<code>_polygon</code>）・ライン（<code>_line</code>）・ポイント（<code>_point</code>）の各ファイル一式（<code>.shp</code>
-            / <code>.shx</code> / <code>.dbf</code> / <code>.prj</code> /
-            <code>.cpg</code>）を1つのZIPにまとめて出力します。
-          </div>
-        </div>
-        <div
-          id="mdbExportOptions"
-          style="
-            display: none;
-            margin-bottom: 15px;
-            background: #f9fafb;
-            padding: 10px;
-            border: 1px solid #e5e7eb;
-            border-radius: 4px;
-          "
-        >
-          <div
-            style="
-              font-size: 0.85rem;
-              font-weight: bold;
-              margin-bottom: 6px;
-              color: #4b5563;
-              display: flex;
-              justify-content: space-between;
-              align-items: center;
-            "
-          >
-            <span>🗄️ 保存先のMDBファイル</span>
-            <label
-              style="
-                background: #4b5563;
-                color: #fff;
-                padding: 3px 8px;
-                border-radius: 3px;
-                font-size: 0.75rem;
-                cursor: pointer;
-                font-weight: normal;
-              "
-            >
-              📁 MDBファイルを選択...
-              <input
-                type="file"
-                id="inputTargetMdbFile"
-                accept=".mdb"
-                style="display: none"
-              />
-            </label>
-          </div>
-          <div
-            id="mdbTargetFileInfo"
-            style="
-              font-size: 0.8rem;
-              color: #1f2937;
-              background: #fff;
-              padding: 6px 8px;
-              border: 1px solid #d1d5db;
-              border-radius: 3px;
-              margin-bottom: 10px;
-              word-break: break-all;
-            "
-          >
-            未選択（上のボタンから保存先の.mdbファイルを選択してください）
+        <div class="modal-body">
+          <p class="modal-desc">出力するファイル名を入力してください。</p>
+          <div class="modal-input-row">
+            <input
+              type="text"
+              id="inputExportFileName"
+              class="modal-input"
+              value="compass_survey_data"
+            />
+            <span id="exportExtension" class="modal-ext">.json</span>
           </div>
 
           <div
-            style="
-              font-size: 0.85rem;
-              font-weight: bold;
-              margin-bottom: 6px;
-              color: #4b5563;
-            "
+            id="htmlExportOptions"
+            class="modal-option-section"
+            style="display: none"
           >
-            📌 保存方法
-          </div>
-          <div
-            style="
-              display: flex;
-              flex-direction: column;
-              gap: 6px;
-              font-size: 0.85rem;
-              margin-bottom: 8px;
-            "
-          >
-            <label
-              style="
-                cursor: pointer;
-                display: flex;
-                align-items: center;
-                gap: 6px;
-              "
-            >
-              <input
-                type="radio"
-                name="mdbSaveMode"
-                id="radioMdbOverwrite"
-                value="overwrite"
-                checked
-              />
-              既存の箇所に上書き保存
-            </label>
-            <div style="padding-left: 22px; margin-bottom: 4px">
-              <select
-                id="selMdbTargetKasho"
-                style="
-                  width: 100%;
-                  padding: 5px;
-                  font-size: 0.8rem;
-                  border: 1px solid #d1d5db;
-                  border-radius: 3px;
-                  background: #fff;
-                "
-              ></select>
+            <div class="modal-option-title">用紙設定（印刷・PDF化用）</div>
+            <div class="radio-row">
+              <label><input type="radio" name="paperSize" value="A4" checked /> A4</label>
+              <label><input type="radio" name="paperSize" value="A3" /> A3</label>
+              <label><input type="radio" name="paperSize" value="A2" /> A2</label>
+              <label><input type="radio" name="paperSize" value="A1" /> A1</label>
+              <label><input type="radio" name="paperSize" value="A0" /> A0</label>
             </div>
-            <label
-              style="
-                cursor: pointer;
-                display: flex;
-                align-items: center;
-                gap: 6px;
-              "
-            >
-              <input
-                type="radio"
-                name="mdbSaveMode"
-                id="radioMdbAppend"
-                value="append"
-              />
-              新規箇所として追加保存
-            </label>
+            <div class="radio-row">
+              <label><input type="radio" name="paperOrientation" value="portrait" /> 縦</label>
+              <label><input type="radio" name="paperOrientation" value="landscape" checked /> 横</label>
+            </div>
+
+            <div class="modal-option-title">縮尺</div>
+            <div class="radio-row">
+              <label><input type="radio" name="printScale" value="auto" checked /> 自動調整</label>
+              <label><input type="radio" name="printScale" value="100" /> 1/100</label>
+              <label><input type="radio" name="printScale" value="200" /> 1/200</label>
+              <label><input type="radio" name="printScale" value="300" /> 1/300</label>
+              <label><input type="radio" name="printScale" value="400" /> 1/400</label>
+              <label><input type="radio" name="printScale" value="500" /> 1/500</label>
+              <label><input type="radio" name="printScale" value="600" /> 1/600</label>
+              <label><input type="radio" name="printScale" value="1000" /> 1/1000</label>
+              <label><input type="radio" name="printScale" value="2000" /> 1/2000</label>
+              <label><input type="radio" name="printScale" value="3000" /> 1/3000</label>
+              <label><input type="radio" name="printScale" value="4000" /> 1/4000</label>
+              <label><input type="radio" name="printScale" value="5000" /> 1/5000</label>
+              <label><input type="radio" name="printScale" value="6000" /> 1/6000</label>
+              <label>
+                <input
+                  type="radio"
+                  name="printScale"
+                  value="custom"
+                  id="radioCustomScale"
+                />
+                任意 1/
+                <input
+                  type="number"
+                  id="inputCustomScale"
+                  class="field-input tabular-nums"
+                  value="1500"
+                  style="width: 72px"
+                />
+              </label>
+            </div>
+
+            <div class="modal-option-title">成果表の折り返し</div>
+            <div>
+              <select id="selSplitRows" class="field-select">
+                <option value="0">折り返さない</option>
+                <option value="30">30行ごと</option>
+                <option value="40">40行ごと</option>
+                <option value="50" selected>50行ごと</option>
+                <option value="100">100行ごと</option>
+              </select>
+            </div>
           </div>
 
           <div
-            style="
-              font-size: 0.85rem;
-              font-weight: bold;
-              margin-bottom: 4px;
-              color: #4b5563;
-              display: flex;
-              justify-content: space-between;
-              align-items: center;
-            "
+            id="shpExportOptions"
+            class="modal-option-section"
+            style="display: none"
           >
-            <span>🏷️ MDB内の箇所名</span>
-            <button
-              type="button"
-              id="btnAutoMdbKashoName"
-              style="
-                background: #6b7280;
-                color: #fff;
-                padding: 2px 6px;
-                font-size: 0.7rem;
-                border-radius: 3px;
-              "
-              title="現在の属性（年度・事業区分・作業種・所有者・面積）から箇所名を自動生成"
-            >
-              🔄 属性から自動生成
-            </button>
+            <div class="modal-option-title">文字コード（属性テーブル .dbf）</div>
+            <div class="radio-col">
+              <label>
+                <input type="radio" name="shpEncoding" value="SJIS" checked />
+                Shift_JIS (CP932)（森林GIS・ArcGIS等 / 推奨）
+              </label>
+              <label>
+                <input type="radio" name="shpEncoding" value="UTF-8" />
+                UTF-8（QGIS等）
+              </label>
+            </div>
+            <div class="modal-note">
+              ポリゴン（<code>_polygon</code>）・ライン（<code>_line</code>）・ポイント（<code>_point</code>）の各ファイル一式（<code>.shp</code>
+              / <code>.shx</code> / <code>.dbf</code> / <code>.prj</code> /
+              <code>.cpg</code>）を1つのZIPにまとめて出力します。
+            </div>
           </div>
-          <input
-            type="text"
-            id="inputMdbKashoName"
-            placeholder="例: 令和8年度育成複層林整備間伐山田太郎1.23ha"
-            style="
-              width: 100%;
-              padding: 6px 8px;
-              font-size: 0.85rem;
-              border: 1px solid #d1d5db;
-              border-radius: 3px;
-              box-sizing: border-box;
-            "
-          />
+
+          <div
+            id="mdbExportOptions"
+            class="modal-option-section"
+            style="display: none"
+          >
+            <div class="modal-option-title">
+              <span>保存先のMDBファイル</span>
+              <label class="action-link">
+                MDBファイルを選択...
+                <input
+                  type="file"
+                  id="inputTargetMdbFile"
+                  accept=".mdb"
+                  style="display: none"
+                />
+              </label>
+            </div>
+            <div id="mdbTargetFileInfo" class="modal-note">
+              未選択（上のボタンから保存先の.mdbファイルを選択してください）
+            </div>
+
+            <div class="modal-option-title">保存方法</div>
+            <div class="radio-col">
+              <label>
+                <input
+                  type="radio"
+                  name="mdbSaveMode"
+                  id="radioMdbOverwrite"
+                  value="overwrite"
+                  checked
+                />
+                既存の箇所に上書き保存
+              </label>
+              <div style="padding-left: 22px">
+                <select
+                  id="selMdbTargetKasho"
+                  class="field-select"
+                  style="width: 100%"
+                ></select>
+              </div>
+              <label>
+                <input
+                  type="radio"
+                  name="mdbSaveMode"
+                  id="radioMdbAppend"
+                  value="append"
+                />
+                新規箇所として追加保存
+              </label>
+            </div>
+
+            <div class="modal-option-title">
+              <span>MDB内の箇所名</span>
+              <button
+                type="button"
+                id="btnAutoMdbKashoName"
+                class="action-link"
+                title="現在の属性（年度・事業区分・作業種・所有者・面積）から箇所名を自動生成"
+              >
+                属性から自動生成
+              </button>
+            </div>
+            <input
+              type="text"
+              id="inputMdbKashoName"
+              class="modal-input"
+              placeholder="例: 令和8年度育成複層林整備間伐山田太郎1.23ha"
+            />
+          </div>
         </div>
-        <div
-          style="
-            text-align: right;
-            display: flex;
-            justify-content: flex-end;
-            gap: 10px;
-          "
-        >
-          <button id="btnCancelExport" style="background: #7c848c">
-            キャンセル</button
-          ><button id="btnApplyExport" style="background-color: #2e5c8a">
+        <div class="modal-footer">
+          <button type="button" id="btnCancelExport" class="btn">
+            キャンセル
+          </button>
+          <button type="button" id="btnApplyExport" class="btn-primary">
             保存
           </button>
         </div>
@@ -1300,134 +1116,43 @@
     </div>
 
     <div id="importPreviewModal" class="modal">
-      <div
-        class="modal-content"
-        style="
-          max-width: 850px;
-          width: 95%;
-          display: flex;
-          flex-direction: column;
-        "
-      >
-        <h3 style="margin-top: 0; margin-bottom: 10px; font-size: 1.1rem">
-          データの読み込み
-        </h3>
-        <p
-          style="
-            font-size: 0.85rem;
-            color: #4b5563;
-            margin-top: 0;
-            margin-bottom: 10px;
-          "
-        >
-          左のリストからデータ（JSONファイルまたはMDB内の測量箇所）を選ぶと、プレビューが表示されます。ダブルクリックで直接開きます。
-        </p>
-        <div
-          style="
-            display: flex;
-            gap: 15px;
-            flex: 1;
-            min-height: 350px;
-            max-height: 60vh;
-          "
-        >
-          <div
-            style="
-              flex: 1.2;
-              display: flex;
-              flex-direction: column;
-              border: 1px solid var(--border-color);
-              border-radius: 4px;
-              overflow: hidden;
-              background: #fff;
-            "
-          >
-            <div style="padding: 6px; border-bottom: 1px solid #e5e7eb; background: #f9fafb">
-              <input
-                type="text"
-                id="inputImportSearch"
-                placeholder="🔍 箇所名・属性で絞り込み..."
-                style="
-                  width: 100%;
-                  padding: 5px 8px;
-                  font-size: 0.8rem;
-                  border: 1px solid #d1d5db;
-                  border-radius: 4px;
-                  box-sizing: border-box;
-                "
-              />
+      <div class="modal-content modal-content--xl">
+        <div class="modal-header">
+          <h3>データの読み込み</h3>
+        </div>
+        <div class="modal-body">
+          <p class="modal-desc">
+            左のリストからデータ（JSONファイルまたはMDB内の測量箇所）を選ぶと、プレビューが表示されます。ダブルクリックで直接開きます。
+          </p>
+          <div class="import-split">
+            <div class="import-list-pane">
+              <div class="import-search-bar">
+                <input
+                  type="text"
+                  id="inputImportSearch"
+                  class="modal-input"
+                  placeholder="箇所名・属性で絞り込み..."
+                />
+              </div>
+              <ul id="importFileList"></ul>
             </div>
-            <ul
-              id="importFileList"
-              style="list-style: none; margin: 0; padding: 0; flex: 1; overflow-y: auto"
-            ></ul>
-          </div>
-          <div
-            style="
-              flex: 1.8;
-              display: flex;
-              flex-direction: column;
-              background: #f3f4f6;
-              border-radius: 4px;
-              padding: 10px;
-              border: 1px solid var(--border-color);
-            "
-          >
-            <div
-              style="
-                flex: 1;
-                display: flex;
-                justify-content: center;
-                align-items: center;
-                background: #fff;
-                margin-bottom: 10px;
-                border: 1px solid #d1d5db;
-                min-height: 250px;
-              "
-            >
-              <img
-                id="importPreviewImage"
-                src=""
-                alt="プレビュー"
-                style="
-                  max-width: 100%;
-                  max-height: 250px;
-                  object-fit: contain;
-                  display: none;
-                "
-              />
-              <span
-                id="importNoPreviewText"
-                style="color: #9ca3af; font-size: 0.9rem"
-                >ファイルを選択してください</span
-              >
+            <div class="import-preview-pane">
+              <div class="import-preview-stage">
+                <img id="importPreviewImage" src="" alt="プレビュー" />
+                <span id="importNoPreviewText">ファイルを選択してください</span>
+              </div>
+              <div id="importPreviewInfo"></div>
             </div>
-            <div
-              id="importPreviewInfo"
-              style="
-                font-size: 0.85rem;
-                color: #1f2937;
-                height: 75px;
-                overflow-y: auto;
-                line-height: 1.4;
-              "
-            ></div>
           </div>
         </div>
-        <div
-          style="
-            text-align: right;
-            margin-top: 15px;
-            display: flex;
-            justify-content: flex-end;
-            gap: 10px;
-          "
-        >
-          <button id="btnCancelImport" style="background: #7c848c">
-            キャンセル</button
-          ><button
+        <div class="modal-footer">
+          <button type="button" id="btnCancelImport" class="btn">
+            キャンセル
+          </button>
+          <button
+            type="button"
             id="btnApplyImport"
-            style="background-color: #b36a22"
+            class="btn-primary"
             disabled
           >
             開く
@@ -1437,96 +1162,72 @@
     </div>
 
     <div id="confirmModal" class="modal">
-      <div class="modal-content" style="max-width: 320px; text-align: center">
-        <h3 id="confirmTitle" style="margin-top: 0">確認</h3>
-        <p
-          id="confirmMessage"
-          style="font-size: 0.95rem; color: #4b5563; margin-bottom: 20px"
-        >
-          本当によろしいですか？
-        </p>
-        <div style="display: flex; justify-content: center; gap: 15px">
-          <button id="btnCancelConfirm" style="background: #7c848c">
-            キャンセル</button
-          ><button id="btnApplyConfirm" class="danger">実行する</button>
+      <div class="modal-content modal-content--sm">
+        <div class="modal-header">
+          <h3 id="confirmTitle">確認</h3>
+        </div>
+        <div class="modal-body">
+          <p id="confirmMessage" class="modal-desc">本当によろしいですか？</p>
+        </div>
+        <div class="modal-footer modal-footer--center">
+          <button type="button" id="btnCancelConfirm" class="btn">
+            キャンセル
+          </button>
+          <button type="button" id="btnApplyConfirm" class="btn btn-danger">
+            実行する
+          </button>
         </div>
       </div>
     </div>
 
     <div id="textPromptModal" class="modal">
-      <div class="modal-content" style="max-width: 320px; text-align: center">
-        <h3 style="margin-top: 0; font-size: 1.1rem">テキストを追加</h3>
-        <input
-          type="text"
-          id="inputTextPrompt"
-          style="
-            width: 100%;
-            padding: 8px;
-            border: 1px solid #d1d5db;
-            border-radius: 4px;
-            box-sizing: border-box;
-            margin-bottom: 10px;
-          "
-          placeholder="図面に追加するテキストを入力"
-        />
-        <div
-          style="
-            display: flex;
-            gap: 15px;
-            margin-bottom: 15px;
-            align-items: center;
-            justify-content: center;
-            font-size: 0.85rem;
-            color: #4b5563;
-          "
-        >
-          <label
-            style="
-              display: flex;
-              align-items: center;
-              gap: 5px;
-              cursor: pointer;
-            "
-            >文字色:
-            <input
-              type="color"
-              id="inputTextColor"
-              value="#059669"
-              style="
-                width: 32px;
-                height: 32px;
-                padding: 0;
-                border: none;
-                cursor: pointer;
-                border-radius: 4px;
-              "
-          /></label>
-          <label
-            style="
-              display: flex;
-              align-items: center;
-              gap: 5px;
-              cursor: pointer;
-            "
-            >サイズ:
-            <input
-              type="number"
-              id="inputTextSize"
-              value="14"
-              min="8"
-              max="100"
-              style="
-                width: 50px;
-                padding: 4px;
-                border: 1px solid #ccc;
-                border-radius: 3px;
-              "
-          /></label>
+      <div class="modal-content modal-content--sm">
+        <div class="modal-header">
+          <h3>テキストを追加</h3>
         </div>
-        <div style="display: flex; justify-content: center; gap: 15px">
-          <button id="btnCancelTextPrompt" style="background: #7c848c">
-            キャンセル</button
-          ><button id="btnApplyTextPrompt" style="background-color: #2e5c8a">
+        <div class="modal-body">
+          <input
+            type="text"
+            id="inputTextPrompt"
+            class="modal-input"
+            placeholder="図面に追加するテキストを入力"
+          />
+          <div class="radio-row">
+            <label>
+              文字色
+              <input
+                type="color"
+                id="inputTextColor"
+                value="#14533C"
+                style="
+                  width: 34px;
+                  height: 30px;
+                  padding: 2px;
+                  border: 1px solid var(--border);
+                  border-radius: 4px;
+                  cursor: pointer;
+                "
+              />
+            </label>
+            <label>
+              サイズ
+              <input
+                type="number"
+                id="inputTextSize"
+                class="field-input tabular-nums"
+                value="14"
+                min="8"
+                max="100"
+                style="width: 66px"
+              />
+            </label>
+          </div>
+        </div>
+        <div class="modal-footer modal-footer--center">
+          <button type="button" id="btnCancelTextPrompt" class="btn">
+            キャンセル
+          </button>
+          <button type="button" id="btnApplyTextPrompt" class="btn-primary">
             追加
           </button>
         </div>

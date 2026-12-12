@@ -9,7 +9,7 @@ export const mapView = {
         const std = L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png', to), photo = L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg', to), pale = L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png', to);
         std.addTo(this.map); L.control.layers({"標準地図": std, "写真（オルソ）": photo, "淡色地図": pale}).addTo(this.map);
         this.mapLayerGroup = L.featureGroup().addTo(this.map);
-        this.tempLineLayer = L.polyline([], { color: '#059669', weight: 2, dashArray: '6, 6', interactive: false }).addTo(this.map);
+        this.tempLineLayer = L.polyline([], { color: '#14533C', weight: 2, dashArray: '6, 6', interactive: false }).addTo(this.map);
 
         this.map.on('click', (e) => this.handleMapClick(e));
         this.map.on('dragstart', () => document.body.classList.add('left-dragging'));
@@ -46,12 +46,19 @@ export const mapView = {
 
     toggleMapMode() {
         this.isMapMode = !this.isMapMode;
+        const lbl = this.els.btnToggleMap ? this.els.btnToggleMap.querySelector('.btn-label') : null;
         if (this.isMapMode) {
-            this.els.mapContainer.style.display = 'block'; this.els.btnToggleMap.textContent = '✏️ 図面ビュー'; this.els.btnToggleMap.classList.add('active-map');
+            this.els.mapContainer.style.display = 'block';
+            if (lbl) lbl.textContent = '図面ビュー';
+            else if (this.els.btnToggleMap) this.els.btnToggleMap.textContent = '図面ビュー';
+            if (this.els.btnToggleMap) this.els.btnToggleMap.classList.add('active-map');
             if (!this.map) this.initMap(); this.map.dragging.enable();
             setTimeout(() => { this.map.invalidateSize(); this.updateMapDrawing(true); this._updateMapTempLine(); }, 100);
         } else {
-            this.els.mapContainer.style.display = 'none'; this.els.btnToggleMap.textContent = '🗺️ 地図ビュー'; this.els.btnToggleMap.classList.remove('active-map');
+            this.els.mapContainer.style.display = 'none';
+            if (lbl) lbl.textContent = '地図ビュー';
+            else if (this.els.btnToggleMap) this.els.btnToggleMap.textContent = '地図ビュー';
+            if (this.els.btnToggleMap) this.els.btnToggleMap.classList.remove('active-map');
             this.resizeCanvas(); this.updateDrawing(true);
         }
     },
@@ -85,7 +92,7 @@ export const mapView = {
             let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
             line.points.forEach(p => { if(p.x<minX)minX=p.x; if(p.x>maxX)maxX=p.x; if(p.y<minY)minY=p.y; if(p.y>maxY)maxY=p.y; });
             const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2, coords = line.points.map(pt => this._getRotLatLng(pt, cx, cy, rot));
-            const weight = line.lineWidth || 3, color = line.color || '#059669', isSel = selected?.type === 'line' && selected?.index === i;
+            const weight = line.lineWidth || 3, color = line.color || '#14533C', isSel = selected?.type === 'line' && selected?.index === i;
             let dashArray = null; if (line.lineStyle === 'dashed') dashArray = '8, 6'; else if (line.lineStyle === 'dotted') dashArray = '2, 4';
 
             let highlightPolyline = null, handleLine = null, cLatLng = null, handleInternalY = 0, hMarker = null, tl = null, tr = null, br = null, bl = null;
@@ -96,7 +103,7 @@ export const mapView = {
                 br = this._getRotLatLng({x: maxX, y: minY}, cx, cy, rot);
                 bl = this._getRotLatLng({x: minX, y: minY}, cx, cy, rot);
                 cLatLng = this._getRotLatLng({x: cx, y: cy}, cx, cy, 0);
-                highlightPolyline = L.polyline([tl, tr, br, bl, tl], { color: '#3b82f6', weight: 1.5, dashArray: '5, 5', opacity: 0.8, interactive: false }).addTo(this.mapLayerGroup);
+                highlightPolyline = L.polyline([tl, tr, br, bl, tl], { color: '#14533C', weight: 1.5, dashArray: '5, 5', opacity: 0.85, interactive: false }).addTo(this.mapLayerGroup);
                 
                 const topEdgeLatLng = this._getRotLatLng({x: cx, y: maxY}, cx, cy, rot);
                 
@@ -105,7 +112,7 @@ export const mapView = {
                 handleInternalY = maxY + internalOffset;
                 
                 const topLatLng = this._getRotLatLng({x: cx, y: handleInternalY}, cx, cy, rot);
-                handleLine = L.polyline([topEdgeLatLng, topLatLng], { color: '#3b82f6', weight: 2, interactive: false }).addTo(this.mapLayerGroup);
+                handleLine = L.polyline([topEdgeLatLng, topLatLng], { color: '#14533C', weight: 2, interactive: false }).addTo(this.mapLayerGroup);
             }
 
             const polylineHit = L.polyline(coords, { color: 'transparent', weight: Math.max(20, weight + 15), interactive: true }).addTo(this.mapLayerGroup);
@@ -114,7 +121,7 @@ export const mapView = {
             if (isSel) {
                 const topLatLng = this._getRotLatLng({x: cx, y: handleInternalY}, cx, cy, rot);
                 hMarker = L.marker(topLatLng, { 
-                    icon: L.divIcon({ className: 'map-rotate-handle', html: '<div style="width:12px;height:12px;background:#fff;border:2px solid #3b82f6;border-radius:50%;cursor:grab;margin:-6px 0 0 -6px;pointer-events:auto;"></div>', iconSize: [0, 0] }), 
+                    icon: L.divIcon({ className: 'map-rotate-handle', html: '<div style="width:12px;height:12px;background:#fff;border:2px solid #14533C;border-radius:50%;cursor:grab;margin:-6px 0 0 -6px;pointer-events:auto;"></div>', iconSize: [0, 0] }), 
                     draggable: false, 
                     zIndexOffset: 1000 
                 }).addTo(this.mapLayerGroup);
@@ -175,7 +182,7 @@ export const mapView = {
             polylineHit.on('mouseover', () => {
                 if (['select', 'erase'].includes(this.state.interactionMode)) {
                     document.body.classList.add('hovering-annotation');
-                    if (!isSel) polyline.setStyle({ color: '#3b82f6', weight: weight + 4, opacity: 0.6 });
+                    if (!isSel) polyline.setStyle({ color: '#14533C', weight: weight + 4, opacity: 0.6 });
                 }
             });
             polylineHit.on('mouseout', () => {
@@ -228,9 +235,9 @@ export const mapView = {
             const bs = t.fontSize || 14;
             const cx = t.x, cy = t.y; 
             const cLatLng = this._getRotLatLng({x: cx, y: cy}, cx, cy, 0), isSel = selected?.type === 'text' && selected?.index === i;
-            const hlStyle = isSel ? `border: 1.5px dashed #3b82f6; background: rgba(59, 130, 246, 0.15); margin-left:-2px; padding:0 2px;` : '';
+            const hlStyle = isSel ? `border: 1.5px dashed #14533C; background: rgba(20, 83, 60, 0.14); margin-left:-2px; padding:0 2px;` : '';
             
-            const marker = L.marker(cLatLng, { icon: L.divIcon({ className: 'map-annotation-label', html: `<div style="transform: rotate(${(t.rotation || 0) * 180 / Math.PI}deg) translate(-50%, -50%); transform-origin: 0 0; position: absolute; user-select: none; -webkit-user-select: none;"><div draggable="false" style="${hlStyle} color: ${t.color || '#059669'}; font-weight: bold; font-size: ${bs}px; text-shadow: 1px 1px 0 #fff, -1px -1px 0 #fff, 1px -1px 0 #fff, -1px 1px 0 #fff; white-space: nowrap; pointer-events: auto; transition: background-color 0.1s, border 0.1s; user-select: none; -webkit-user-select: none;">${t.text}</div></div>`, iconSize: [0, 0], iconAnchor: [0, 0] }), interactive: true }).addTo(this.mapLayerGroup);
+            const marker = L.marker(cLatLng, { icon: L.divIcon({ className: 'map-annotation-label', html: `<div style="transform: rotate(${(t.rotation || 0) * 180 / Math.PI}deg) translate(-50%, -50%); transform-origin: 0 0; position: absolute; user-select: none; -webkit-user-select: none;"><div draggable="false" style="${hlStyle} color: ${t.color || '#14533C'}; font-weight: bold; font-size: ${bs}px; text-shadow: 1px 1px 0 #fff, -1px -1px 0 #fff, 1px -1px 0 #fff, -1px 1px 0 #fff; white-space: nowrap; pointer-events: auto; transition: background-color 0.1s, border 0.1s; user-select: none; -webkit-user-select: none;">${t.text}</div></div>`, iconSize: [0, 0], iconAnchor: [0, 0] }), interactive: true }).addTo(this.mapLayerGroup);
             
             let handleLine = null, hMarker = null;
 
@@ -241,9 +248,9 @@ export const mapView = {
                 
                 const topEdgeLatLng = this._getRotLatLng({x: cx, y: cy + this._getPixelsToInternalDistance(bs/2)}, cx, cy, t.rotation || 0);
                 const topLatLng = this._getRotLatLng({x: cx, y: handleInternalY}, cx, cy, t.rotation || 0);
-                handleLine = L.polyline([topEdgeLatLng, topLatLng], { color: '#3b82f6', weight: 2, interactive: false }).addTo(this.mapLayerGroup);
+                handleLine = L.polyline([topEdgeLatLng, topLatLng], { color: '#14533C', weight: 2, interactive: false }).addTo(this.mapLayerGroup);
                 hMarker = L.marker(topLatLng, { 
-                    icon: L.divIcon({ className: 'map-rotate-handle', html: '<div style="width:12px;height:12px;background:#fff;border:2px solid #3b82f6;border-radius:50%;cursor:grab;margin:-6px 0 0 -6px;pointer-events:auto;"></div>', iconSize: [0, 0] }), 
+                    icon: L.divIcon({ className: 'map-rotate-handle', html: '<div style="width:12px;height:12px;background:#fff;border:2px solid #14533C;border-radius:50%;cursor:grab;margin:-6px 0 0 -6px;pointer-events:auto;"></div>', iconSize: [0, 0] }), 
                     draggable: false, 
                     zIndexOffset: 1000 
                 }).addTo(this.mapLayerGroup);
@@ -314,7 +321,7 @@ export const mapView = {
                     document.body.classList.add('hovering-annotation');
                     if (!isSel) {
                         const el = marker.getElement()?.querySelector('div > div');
-                        if (el) { el.style.border = '1px dashed rgba(59, 130, 246, 0.6)'; el.style.background = 'rgba(59, 130, 246, 0.08)'; el.style.marginLeft = '-2px'; el.style.padding = '0 2px'; }
+                        if (el) { el.style.border = '1px dashed rgba(20, 83, 60, 0.65)'; el.style.background = 'rgba(20, 83, 60, 0.08)'; el.style.marginLeft = '-2px'; el.style.padding = '0 2px'; }
                     }
                 }
             });
@@ -372,7 +379,7 @@ export const mapView = {
         this.state.detectedAreas.forEach(a => {
             const lls = [a.path.map(n => [lat0 + (this.state.nodes.get(n).y * CONSTANTS.LAT_DEG_PER_METER), lon0 + (this.state.nodes.get(n).x * lonDPM)])];
             if (a.isDonut) a.holes.forEach(h => lls.push(h.path.map(n => [lat0 + (this.state.nodes.get(n).y * CONSTANTS.LAT_DEG_PER_METER), lon0 + (this.state.nodes.get(n).x * lonDPM)])));
-            L.polygon(lls, { stroke: false, fillColor: '#217270', fillOpacity: 0.25, interactive: false }).addTo(this.mapLayerGroup);
+            L.polygon(lls, { stroke: false, fillColor: '#14533C', fillOpacity: 0.18, interactive: false }).addTo(this.mapLayerGroup);
         });
     },
 

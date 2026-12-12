@@ -24,9 +24,9 @@ class CompassSurveyApp {
             initConfig() {
                 this.CONFIG = {
                     colors: {
-                        lineMain: '#2E5C8A', lineBranch: '#B36A22', startNode: '#A13D44', normalNode: '#217270',   
-                        text: '#1f2937', gridMain: '#cbd5e1', gridSub: '#e2e8f0', compassText: '#1f2937',
-                        compassArrow: '#2E5C8A', areaFill: 'rgba(33, 114, 112, 0.25)', labelBg: 'rgba(255, 255, 255, 0.7)'
+                        lineMain: '#1C4E78', lineBranch: '#B85D19', startNode: '#B4232C', normalNode: '#14533C',
+                        text: '#111D18', gridMain: '#CBD6D0', gridSub: '#E6ECE9', compassText: '#111D18',
+                        compassArrow: '#14533C', areaFill: 'rgba(20, 83, 60, 0.16)', labelBg: 'rgba(255, 255, 255, 0.90)'
                     },
                     canvas: { padding: 50, nodeRadius: 4, hitRadius: 8, zoomFactor: 1.1, gridBaseSize: 50 },
                     initialData: [
@@ -64,44 +64,28 @@ class CompassSurveyApp {
             }
 
             initDOM() {
-                // 古いHTMLキャッシュが残っている場合でも4ボタン構成（測量データ読込・測量データ保存・MDB読込・MDB保存）に揃える
                 const btnSaveJSONEl = $id('btnSaveJSON');
                 const inputFileJSONEl = $id('inputFileJSON');
-                if (btnSaveJSONEl) {
-                    btnSaveJSONEl.textContent = '💾 測量データ保存';
-                    btnSaveJSONEl.style.padding = '0 9px';
-                }
                 if (inputFileJSONEl) {
                     inputFileJSONEl.setAttribute('accept', '.json');
                     const lblJSON = inputFileJSONEl.closest('label');
-                    if (lblJSON) {
-                        lblJSON.id = 'lblLoadJSON';
-                        lblJSON.style.backgroundColor = '#3e6285';
-                        lblJSON.style.padding = '0 9px';
-                        Array.from(lblJSON.childNodes).forEach(n => { if (n.nodeType === 3) n.nodeValue = ''; });
-                        lblJSON.insertBefore(document.createTextNode('📂 測量データ読込'), inputFileJSONEl);
-                        if (btnSaveJSONEl && lblJSON.compareDocumentPosition(btnSaveJSONEl) & Node.DOCUMENT_POSITION_PRECEDING) {
-                            btnSaveJSONEl.insertAdjacentElement('beforebegin', lblJSON);
-                        }
-                    }
+                    if (lblJSON && !lblJSON.id) lblJSON.id = 'lblLoadJSON';
                 }
                 if (!$id('btnSaveMDB') && btnSaveJSONEl) {
                     const btn = document.createElement('button');
+                    btn.type = 'button';
                     btn.id = 'btnSaveMDB';
-                    btn.style.backgroundColor = '#1e4d6b';
-                    btn.style.padding = '0 9px';
+                    btn.className = 'cmd-btn';
                     btn.title = 'コンパスtoGISのMDBファイル（.mdb）にデータを上書き・追加保存';
-                    btn.textContent = '🗄️ MDB保存';
+                    btn.textContent = 'MDB保存';
                     btnSaveJSONEl.insertAdjacentElement('afterend', btn);
                 }
                 if (!$id('inputFileMDB') && btnSaveJSONEl) {
                     const lblMdb = document.createElement('label');
                     lblMdb.id = 'lblLoadMDB';
                     lblMdb.className = 'btn-file-load';
-                    lblMdb.style.backgroundColor = '#2b5b7a';
-                    lblMdb.style.padding = '0 9px';
                     lblMdb.title = 'コンパスtoGISのMDBファイル（.mdb）を読み込む（画面上にドロップしても開けます）';
-                    lblMdb.textContent = '📂 MDB読込';
+                    lblMdb.textContent = 'MDB読込';
                     const inpMdb = document.createElement('input');
                     inpMdb.type = 'file';
                     inpMdb.id = 'inputFileMDB';
@@ -291,6 +275,67 @@ class CompassSurveyApp {
                 
                 if (this.els.inputFileJSON) this.els.inputFileJSON.addEventListener('change', (e) => this.importJSON(e));
                 if (this.els.inputFileMDB) this.els.inputFileMDB.addEventListener('change', (e) => this.importMDB(e));
+
+                const btnHeaderMenu = $id('btnHeaderMenu');
+                const headerCommands = $id('headerCommands');
+                if (btnHeaderMenu && headerCommands) {
+                    const closeHeaderMenu = () => {
+                        headerCommands.classList.remove('is-open');
+                        btnHeaderMenu.setAttribute('aria-expanded', 'false');
+                    };
+                    bindClick(btnHeaderMenu, (e) => {
+                        e.stopPropagation();
+                        const open = headerCommands.classList.toggle('is-open');
+                        btnHeaderMenu.setAttribute('aria-expanded', open ? 'true' : 'false');
+                    });
+                    headerCommands.addEventListener('click', (e) => {
+                        if (e.target.closest('button, label')) closeHeaderMenu();
+                    });
+                    document.addEventListener('click', (e) => {
+                        if (headerCommands.classList.contains('is-open') && !headerCommands.contains(e.target) && e.target !== btnHeaderMenu) {
+                            closeHeaderMenu();
+                        }
+                    });
+                    document.addEventListener('keydown', (e) => {
+                        if (e.key === 'Escape') closeHeaderMenu();
+                    });
+                }
+
+                const btnToggleAttrSection = $id('btnToggleAttrSection');
+                if (btnToggleAttrSection) {
+                    bindClick(btnToggleAttrSection, () => {
+                        const container = btnToggleAttrSection.closest('.attr-table-container');
+                        if (!container) return;
+                        const collapsed = container.classList.toggle('is-collapsed');
+                        btnToggleAttrSection.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+                    });
+                }
+
+                const btnMobileData = $id('btnMobileData');
+                const btnMobileCanvas = $id('btnMobileCanvas');
+                if (btnMobileData && btnMobileCanvas) {
+                    const setMobileView = (showCanvas) => {
+                        document.body.classList.toggle('mobile-view-canvas', showCanvas);
+                        btnMobileData.classList.toggle('is-active', !showCanvas);
+                        btnMobileData.setAttribute('aria-selected', !showCanvas ? 'true' : 'false');
+                        btnMobileCanvas.classList.toggle('is-active', showCanvas);
+                        btnMobileCanvas.setAttribute('aria-selected', showCanvas ? 'true' : 'false');
+                        if (showCanvas) {
+                            setTimeout(() => {
+                                this.resizeCanvas();
+                                if (this.isMapMode && this.map) {
+                                    this.map.invalidateSize();
+                                    this.updateMapDrawing(false);
+                                } else {
+                                    this.autoFit();
+                                    this.draw();
+                                }
+                            }, 20);
+                        }
+                    };
+                    bindClick(btnMobileData, () => setMobileView(false));
+                    bindClick(btnMobileCanvas, () => setMobileView(true));
+                }
             }
 
             _initModalEvents() {
@@ -412,7 +457,7 @@ class CompassSurveyApp {
 
                 bindClick(this.els.btnApplyTextPrompt, () => {
                     const text = this.els.inputTextPrompt.value.trim();
-                    const color = this.els.inputTextColor.value || '#059669';
+                    const color = this.els.inputTextColor.value || '#14533C';
                     const fontSize = parseInt(this.els.inputTextSize.value, 10) || 14;
                     if (document.activeElement) document.activeElement.blur();
                     this.els.textPromptModal.style.display = 'none';
@@ -716,11 +761,7 @@ class CompassSurveyApp {
 
             updateUndoRedoButtons() {
                 const updateBtn = (btn, condition) => {
-                    if (btn) {
-                        btn.disabled = !condition;
-                        btn.style.opacity = condition ? '1' : '0.5';
-                        btn.style.cursor = condition ? 'pointer' : 'not-allowed';
-                    }
+                    if (btn) btn.disabled = !condition;
                 };
                 updateBtn(this.els.btnUndo, this.historyIndex > 0);
                 updateBtn(this.els.btnRedo, this.historyIndex < this.history.length - 1);
@@ -914,8 +955,10 @@ class CompassSurveyApp {
 
                 const tdAction = document.createElement('td'); tdAction.className = 'action-col';
                 const btnIn = document.createElement('button'), btnDel = document.createElement('button');
-                btnIn.className = 'small'; btnIn.textContent = '＋'; btnIn.onclick = () => { this.state.tableData.splice(index + 1, 0, ['', '', '', '', '', false, true]); this.renderTable(); this.saveToLocalStorage(); this.pushState(); };
-                btnDel.className = 'small danger'; btnDel.textContent = '－'; btnDel.onclick = () => { this.state.tableData.splice(index, 1); this.renderTable(); this.updateDrawing(); this.saveToLocalStorage(); this.pushState(); };
+                btnIn.type = 'button'; btnIn.className = 'row-btn'; btnIn.textContent = '＋'; btnIn.title = '下に行を挿入';
+                btnIn.onclick = () => { this.state.tableData.splice(index + 1, 0, ['', '', '', '', '', false, true]); this.renderTable(); this.saveToLocalStorage(); this.pushState(); };
+                btnDel.type = 'button'; btnDel.className = 'row-btn danger'; btnDel.textContent = '−'; btnDel.title = '行を削除';
+                btnDel.onclick = () => { this.state.tableData.splice(index, 1); this.renderTable(); this.updateDrawing(); this.saveToLocalStorage(); this.pushState(); };
                 tdAction.appendChild(btnIn); tdAction.appendChild(btnDel); tr.appendChild(tdAction);
 
                 this.validateRow(tr);
@@ -983,8 +1026,10 @@ class CompassSurveyApp {
                     
                     const tdA = document.createElement('td'); tdA.className = 'action-col';
                     const btnI = document.createElement('button'), btnD = document.createElement('button');
-                    btnI.className = 'small'; btnI.textContent = '＋'; btnI.addEventListener('click', () => { this.state.attributes.splice(index + 1, 0, { name: '', value: '' }); this.renderAttrTable(); this.saveToLocalStorage(); this.pushState(); });
-                    btnD.className = 'small danger'; btnD.textContent = '－'; btnD.addEventListener('click', () => { this.state.attributes.splice(index, 1); this.renderAttrTable(); this.saveToLocalStorage(); this.pushState(); });
+                    btnI.type = 'button'; btnI.className = 'row-btn'; btnI.textContent = '＋'; btnI.title = '下に行を挿入';
+                    btnI.addEventListener('click', () => { this.state.attributes.splice(index + 1, 0, { name: '', value: '' }); this.renderAttrTable(); this.saveToLocalStorage(); this.pushState(); });
+                    btnD.type = 'button'; btnD.className = 'row-btn danger'; btnD.textContent = '−'; btnD.title = '行を削除';
+                    btnD.addEventListener('click', () => { this.state.attributes.splice(index, 1); this.renderAttrTable(); this.saveToLocalStorage(); this.pushState(); });
                     tdA.appendChild(btnI); tdA.appendChild(btnD);
                     tr.appendChild(tdN); tr.appendChild(tdV); tr.appendChild(tdA);
                     this.els.attrTableBody.appendChild(tr);
@@ -995,7 +1040,7 @@ class CompassSurveyApp {
                 const container = $id('areaResults');
                 if (complexAreas.length > 0) {
                     container.style.display = 'block';
-                    let html = '<div style="display: flex; justify-content: flex-start; align-items: center; gap: 8px; margin-bottom: 2px;"><div style="font-weight: bold; color: #217270; font-size: 0.75rem;">■ 区画ごとの面積</div><button id="btnCopyAreaResults" class="small" style="background-color: #2E5C8A; color: white; height: 20px; font-size: 0.7rem; padding: 2px 4px;">📋 コピー</button></div><div class="area-container">';
+                    let html = '<div class="area-header"><div class="area-title">区画ごとの面積</div><button type="button" id="btnCopyAreaResults" class="action-link area-copy-btn">コピー</button></div><div class="area-container">';
                     let totalNetArea = 0, holeGlobalIndex = 1, copyText = '区画名 面積(ha)\n'; 
                     
                     complexAreas.forEach((a, i) => {
@@ -1008,7 +1053,7 @@ class CompassSurveyApp {
                                 const hAreaTxt = Utils.round4(h.area / 10000); h.globalIndex = holeGlobalIndex;
                                 donutC += `  － 除地 ${h.globalIndex}  ${hAreaTxt} ha\n`; holeGlobalIndex++;
                             });
-                            donutL = `<span style="font-size:0.75rem; color:#A13D44; margin-left:4px;">(内 除地あり)</span>`;
+                            donutL = `<span class="area-hole-note">(内 除地あり)</span>`;
                             copyText += donutC;
                             copyText += `区画 ${i + 1} 小計  ${netHaTxt} ha\n`;
                         } else {
@@ -1020,7 +1065,7 @@ class CompassSurveyApp {
                     html += '</div>';
                     if (complexAreas.length > 1) {
                         const tTxt = Utils.round4(totalNetArea);
-                        html += `<div class="area-total"><span>合計面積:</span><span>${tTxt} ha</span></div>`; copyText += `合計 ${tTxt}\n`;
+                        html += `<div class="area-total"><span>合計面積</span><span>${tTxt} ha</span></div>`; copyText += `合計 ${tTxt}\n`;
                     }
                     container.innerHTML = html;
                     bindClick($id('btnCopyAreaResults'), () => this._execCopy(copyText.trim(), '面積結果をクリップボードにコピーしました。'));
@@ -1031,15 +1076,16 @@ class CompassSurveyApp {
 
             updateClosureInfo(errorX, errorY, totalLength, isClosed) {
                 const info = this.els.closureInfo;
-                info.style.display = 'inline-block'; info.style.fontWeight = 'normal';
-                if (totalLength === 0) { info.style.color = '#9ca3af'; info.innerHTML = `（閉合誤差：- m　閉合比：-　面積：- ha　周長：- m）`; return; }
+                info.style.display = 'inline-block';
+                info.classList.remove('closure-active', 'closure-muted');
+                if (totalLength === 0) { info.classList.add('closure-muted'); info.innerHTML = `（閉合誤差：- m　閉合比：-　面積：- ha　周長：- m）`; return; }
                 const errDist = Math.sqrt(errorX * errorX + errorY * errorY), ratio = errDist > 0 ? totalLength / errDist : 0;
                 if (this.els.chkCompassAdjustment.checked && isClosed) {
-                    info.style.color = '#064e3b';
+                    info.classList.add('closure-active');
                     const polyPts = [{x: 0, y: 0}, ...this.state.points.filter(p => p.type === 'main' && p.isDraw).map(p => ({x: p.toX, y: p.toY}))];
                     info.innerHTML = `（閉合誤差：${errDist.toFixed(3)}m　閉合比：1/${Math.round(ratio).toLocaleString()}　面積：${Utils.round4(Utils.calculatePolygonArea(polyPts) / 10000)}ha　周長：${totalLength.toFixed(1)}m）`;
                 } else {
-                    info.style.color = '#1f2937'; info.innerHTML = `（閉合誤差：- m　閉合比：-　面積：- ha　周長：- m）`;
+                    info.classList.add('closure-muted'); info.innerHTML = `（閉合誤差：- m　閉合比：-　面積：- ha　周長：- m）`;
                 }
             }
 
@@ -1176,7 +1222,7 @@ class CompassSurveyApp {
                 this.els.dropdown.innerHTML = ''; this.state.dropdownSelectedIndex = -1; let hasItems = false;
                 const addOption = (text, isAuto = false) => {
                     const li = document.createElement('li'); li.dataset.value = text;
-                    li.innerHTML = isAuto ? `<span style="color:var(--primary);font-weight:bold;">✨ ${text}</span> (自動)` : text;
+                    li.innerHTML = isAuto ? `<span class="dropdown-auto-label">${Utils.escapeHTML(text)}</span><span class="dropdown-auto-hint">自動</span>` : Utils.escapeHTML(text);
                     li.onmousedown = (e) => { e.preventDefault(); e.stopPropagation(); this.applyDropdownSelection(input, colIndex, rowIndex, text, input.closest('tr')); };
                     this.els.dropdown.appendChild(li); hasItems = true;
                 };
@@ -1674,7 +1720,7 @@ class CompassSurveyApp {
                         const px = offsetX + node.x * scale, py = offsetY - node.y * scale;
                         if (Math.sqrt(Math.pow(mX - px, 2) + Math.pow(mY - py, 2)) < this.CONFIG.canvas.hitRadius) { 
                             hit = true; this.els.tooltip.style.opacity = 1; this.els.tooltip.style.left = `${clientX + 15}px`; this.els.tooltip.style.top = `${clientY + 15}px`;
-                            this.els.tooltip.innerHTML = `<strong>${name}</strong><br>X: ${node.x.toFixed(2)}m<br>Y: ${node.y.toFixed(2)}m<hr style="margin:4px 0;border-color:rgba(255,255,255,0.2);"><span style="color:#a7f3d0">Lat: ${(lat0 + node.y * CONSTANTS.LAT_DEG_PER_METER).toFixed(6)}<br>Lon: ${(lon0 + node.x * lonDPM).toFixed(6)}</span>`;
+                            this.els.tooltip.innerHTML = `<strong>${name}</strong><br>X: ${node.x.toFixed(2)}m<br>Y: ${node.y.toFixed(2)}m<hr style="margin:4px 0;border-color:rgba(255,255,255,0.2);"><span style="color:#9CC5B4">Lat: ${(lat0 + node.y * CONSTANTS.LAT_DEG_PER_METER).toFixed(6)}<br>Lon: ${(lon0 + node.x * lonDPM).toFixed(6)}</span>`;
                             break;
                         }
                     }

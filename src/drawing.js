@@ -101,7 +101,7 @@ export const drawing = {
     _selectAnnotation(target) {
         this.state.selectedAnnotation = target;
         const { type, ref } = target;
-        this.els.propColor.value = ref.color || '#059669';
+        this.els.propColor.value = ref.color || '#14533C';
 
         if (type === 'line') {
             this.els.rowLineWidth.style.display = 'flex'; this.els.rowLineStyle.style.display = 'flex'; this.els.rowFontSize.style.display = 'none';
@@ -156,12 +156,15 @@ export const drawing = {
         if (this.state.nodes.size < 2 && !hasAnn) {
             this.state.view.scale = 1; this.state.view.offsetX = this.els.canvas.width / 2; this.state.view.offsetY = this.els.canvas.height / 2; return;
         }
-        const { padding } = this.CONFIG.canvas, { bounds } = this.state, dW = bounds.maxX - bounds.minX, dH = bounds.maxY - bounds.minY;
+        const pad = this.CONFIG.canvas.padding, topPad = 84, { bounds } = this.state, dW = bounds.maxX - bounds.minX, dH = bounds.maxY - bounds.minY;
+        const availW = Math.max(10, this.els.canvas.width - pad * 2);
+        const availH = Math.max(10, this.els.canvas.height - topPad - pad);
         if (dW === 0 && dH === 0) this.state.view.scale = 10;
-        else this.state.view.scale = Math.max(0.1, Math.min(Math.max(10, this.els.canvas.width - padding * 2) / (dW || 1), Math.max(10, this.els.canvas.height - padding * 2) / (dH || 1)));
+        else this.state.view.scale = Math.max(0.1, Math.min(availW / (dW || 1), availH / (dH || 1)));
         const cx = (bounds.minX + bounds.maxX) / 2, cy = (bounds.minY + bounds.maxY) / 2;
+        const centerY = topPad + availH / 2;
         this.state.view.offsetX = this.els.canvas.width / 2 - cx * this.state.view.scale;
-        this.state.view.offsetY = this.els.canvas.height / 2 + cy * this.state.view.scale;
+        this.state.view.offsetY = centerY + cy * this.state.view.scale;
     },
 
     updateDrawing(fit = false) {
@@ -183,14 +186,14 @@ export const drawing = {
         this._drawAnnotations(ctx, offsetX, offsetY, scale);
 
         if (this.state.currentLine.length > 0) {
-            ctx.beginPath(); ctx.strokeStyle = '#059669'; ctx.lineWidth = 2; let lastPx, lastPy;
+            ctx.beginPath(); ctx.strokeStyle = '#14533C'; ctx.lineWidth = 2; let lastPx, lastPy;
             this.state.currentLine.forEach((pt, i) => {
                 const px = offsetX + pt.x * scale, py = offsetY - pt.y * scale;
                 if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py); lastPx = px; lastPy = py;
             });
             ctx.stroke();
             if (this.state.view.currentMouseInternalX !== undefined && this.state.interactionMode === 'line') {
-                ctx.beginPath(); ctx.strokeStyle = '#059669'; ctx.lineWidth = 2; ctx.setLineDash([6, 6]); ctx.moveTo(lastPx, lastPy);
+                ctx.beginPath(); ctx.strokeStyle = '#14533C'; ctx.lineWidth = 2; ctx.setLineDash([6, 6]); ctx.moveTo(lastPx, lastPy);
                 ctx.lineTo(offsetX + this.state.view.currentMouseInternalX * scale, offsetY - this.state.view.currentMouseInternalY * scale);
                 ctx.stroke(); ctx.setLineDash([]);
             }
@@ -216,7 +219,7 @@ export const drawing = {
                 const h = (maxY - minY) * scale;
                 
                 ctx.beginPath();
-                ctx.strokeStyle = isSel ? '#3b82f6' : 'rgba(59, 130, 246, 0.5)';
+                ctx.strokeStyle = isSel ? '#14533C' : 'rgba(20, 83, 60, 0.5)';
                 ctx.lineWidth = 1;
                 ctx.setLineDash([4, 4]);
                 ctx.strokeRect(cPx - w / 2, cPy - h / 2, w, h);
@@ -224,7 +227,7 @@ export const drawing = {
                 
                 if (isSel) {
                     const topPy = cPy - h / 2 - 20; 
-                    ctx.beginPath(); ctx.moveTo(cPx, cPy - h / 2); ctx.lineTo(cPx, topPy); ctx.strokeStyle = '#3b82f6'; ctx.lineWidth = 1.5; ctx.stroke();
+                    ctx.beginPath(); ctx.moveTo(cPx, cPy - h / 2); ctx.lineTo(cPx, topPy); ctx.strokeStyle = '#14533C'; ctx.lineWidth = 1.5; ctx.stroke();
                     ctx.beginPath(); ctx.arc(cPx, topPy, 6, 0, Math.PI * 2); ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.stroke();
                     
                     const s = 4;
@@ -234,7 +237,7 @@ export const drawing = {
                 }
             }
 
-            ctx.beginPath(); ctx.strokeStyle = line.color || '#059669'; ctx.lineWidth = (line.lineWidth || 2) * uiScale;
+            ctx.beginPath(); ctx.strokeStyle = line.color || '#14533C'; ctx.lineWidth = (line.lineWidth || 2) * uiScale;
             if (line.lineStyle === 'dashed') ctx.setLineDash([8 * uiScale, 6 * uiScale]); else if (line.lineStyle === 'dotted') ctx.setLineDash([2 * uiScale, 4 * uiScale]);
             line.points.forEach((pt, i) => { const px = offsetX + pt.x * scale, py = offsetY - pt.y * scale; if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py); });
             ctx.stroke(); ctx.setLineDash([]); ctx.restore();
@@ -242,23 +245,23 @@ export const drawing = {
 
         ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
         texts.forEach((t, index) => {
-            const isSel = sel?.type === 'text' && sel?.index === index, rot = t.rotation || 0, color = t.color || '#059669';
+            const isSel = sel?.type === 'text' && sel?.index === index, rot = t.rotation || 0, color = t.color || '#14533C';
             const isHov = hov?.type === 'text' && hov?.index === index; 
             const baseSize = t.fontSize || 14, fontSize = Math.round(baseSize * uiScale), w = Utils.estimateTextWidth(t.text || '', baseSize) * uiScale;
             
             const cPx = offsetX + t.x * scale, cPy = offsetY - t.y * scale;
 
             ctx.save(); ctx.translate(cPx, cPy); ctx.rotate(rot); ctx.translate(-cPx, -cPy);
-            ctx.font = `bold ${fontSize}px sans-serif`; 
+            ctx.font = `bold ${fontSize}px 'IBM Plex Sans', 'Noto Sans JP', sans-serif`; 
             
             const drawPx = cPx - w / 2;
             const drawPy = cPy + (baseSize * uiScale) / 2;
             const h = baseSize * uiScale;
 
             if ((isSel || isHov) && uiScale === 1) {
-                ctx.fillStyle = isSel ? 'rgba(59, 130, 246, 0.15)' : 'rgba(59, 130, 246, 0.08)'; 
+                ctx.fillStyle = isSel ? 'rgba(20, 83, 60, 0.14)' : 'rgba(20, 83, 60, 0.08)'; 
                 ctx.fillRect(drawPx - 2, drawPy - h - 2, w + 4, h + 4);
-                ctx.strokeStyle = isSel ? 'rgba(59, 130, 246, 0.8)' : 'rgba(59, 130, 246, 0.4)'; 
+                ctx.strokeStyle = isSel ? 'rgba(20, 83, 60, 0.85)' : 'rgba(20, 83, 60, 0.4)'; 
                 ctx.lineWidth = 1; 
                 ctx.setLineDash([4, 4]);
                 ctx.strokeRect(drawPx - 2, drawPy - h - 2, w + 4, h + 4);
@@ -266,7 +269,7 @@ export const drawing = {
                 
                 if (isSel) {
                     const topPy = cPy - h / 2 - 20;
-                    ctx.beginPath(); ctx.moveTo(cPx, cPy - h / 2); ctx.lineTo(cPx, topPy); ctx.strokeStyle = '#3b82f6'; ctx.lineWidth = 1.5; ctx.stroke();
+                    ctx.beginPath(); ctx.moveTo(cPx, cPy - h / 2); ctx.lineTo(cPx, topPy); ctx.strokeStyle = '#14533C'; ctx.lineWidth = 1.5; ctx.stroke();
                     ctx.beginPath(); ctx.arc(cPx, topPy, 6, 0, Math.PI * 2); ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.stroke();
                     
                     const s = 4;
@@ -314,21 +317,21 @@ export const drawing = {
 
     _drawSingleNode(ctx, px, py, isStart, name, showText) {
         ctx.beginPath(); ctx.arc(px, py, this.CONFIG.canvas.nodeRadius, 0, Math.PI * 2); ctx.fillStyle = isStart ? this.CONFIG.colors.startNode : this.CONFIG.colors.normalNode; ctx.fill(); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.stroke();
-        if (showText) { ctx.fillStyle = this.CONFIG.colors.text; ctx.font = '12px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillText(name, px + 8, py - 8); }
+        if (showText) { ctx.fillStyle = this.CONFIG.colors.text; ctx.font = "12px 'IBM Plex Sans', 'Noto Sans JP', sans-serif"; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillText(name, px + 8, py - 8); }
     },
 
     _drawLabels(ctx, offsetX, offsetY, scale, detectedAreas) {
         detectedAreas.forEach((a, i) => {
             const l1 = `区画 ${i + 1}`, l2 = `${Utils.round4(a.netArea / 10000)}ha`, px = offsetX + a.center.x * scale, py = offsetY - a.center.y * scale;
-            ctx.font = 'bold 12px sans-serif'; const bw = Math.max(ctx.measureText(l1).width, ctx.measureText(l2).width) + 12, bh = 32;
-            ctx.fillStyle = this.CONFIG.colors.labelBg; ctx.fillRect(px - bw/2, py - bh/2, bw, bh); ctx.strokeStyle = '#217270'; ctx.lineWidth = 1; ctx.strokeRect(px - bw/2, py - bh/2, bw, bh);
-            ctx.fillStyle = '#217270'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(l1, px, py - 6); ctx.fillText(l2, px, py + 8);
+            ctx.font = "bold 12px 'IBM Plex Sans', 'Noto Sans JP', sans-serif"; const bw = Math.max(ctx.measureText(l1).width, ctx.measureText(l2).width) + 12, bh = 32;
+            ctx.fillStyle = this.CONFIG.colors.labelBg; ctx.fillRect(px - bw/2, py - bh/2, bw, bh); ctx.strokeStyle = '#14533C'; ctx.lineWidth = 1; ctx.strokeRect(px - bw/2, py - bh/2, bw, bh);
+            ctx.fillStyle = '#14533C'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(l1, px, py - 6); ctx.fillText(l2, px, py + 8);
             
             if (a.isDonut) a.holes.forEach(h => {
                 const hl1 = `除地 ${h.globalIndex}`, hl2 = `${Utils.round4(h.area / 10000)}ha`, hpx = offsetX + h.center.x * scale, hpy = offsetY - h.center.y * scale;
-                ctx.font = 'bold 11px sans-serif'; const hbw = Math.max(ctx.measureText(hl1).width, ctx.measureText(hl2).width) + 12, hbh = 30;
-                ctx.fillStyle = this.CONFIG.colors.labelBg; ctx.fillRect(hpx - hbw/2, hpy - hbh/2, hbw, hbh); ctx.strokeStyle = '#A13D44'; ctx.lineWidth = 1; ctx.strokeRect(hpx - hbw/2, hpy - hbh/2, hbw, hbh);
-                ctx.fillStyle = '#A13D44'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(hl1, hpx, hpy - 5); ctx.fillText(hl2, hpx, hpy + 7);
+                ctx.font = "bold 11px 'IBM Plex Sans', 'Noto Sans JP', sans-serif"; const hbw = Math.max(ctx.measureText(hl1).width, ctx.measureText(hl2).width) + 12, hbh = 30;
+                ctx.fillStyle = this.CONFIG.colors.labelBg; ctx.fillRect(hpx - hbw/2, hpy - hbh/2, hbw, hbh); ctx.strokeStyle = '#B4232C'; ctx.lineWidth = 1; ctx.strokeRect(hpx - hbw/2, hpy - hbh/2, hbw, hbh);
+                ctx.fillStyle = '#B4232C'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(hl1, hpx, hpy - 5); ctx.fillText(hl2, hpx, hpy + 7);
             });
         });
     },
@@ -346,16 +349,16 @@ export const drawing = {
 
     _drawCompassRose(ctx) {
         const r = 25, dec = this.els.chkMagDeclination.checked ? (parseFloat(this.els.inputDeclination.value) || 0) : 0;
-        ctx.save(); ctx.translate(50, 50);
+        ctx.save(); ctx.translate(46, 64);
         ctx.beginPath(); ctx.moveTo(0, -r); ctx.lineTo(0, r); ctx.moveTo(-r, 0); ctx.lineTo(r, 0); ctx.strokeStyle = '#9ca3af'; ctx.lineWidth = 1; ctx.stroke();
         ctx.beginPath(); ctx.moveTo(0, -r - 5); ctx.lineTo(4, -r + 8); ctx.lineTo(-4, -r + 8); ctx.closePath(); ctx.fillStyle = this.CONFIG.colors.compassText; ctx.fill();
-        ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText('N', 0, -r - 8);
+        ctx.font = "bold 12px 'IBM Plex Sans', 'Noto Sans JP', sans-serif"; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText('N', 0, -r - 8);
 
         if (dec !== 0) {
             ctx.save(); ctx.rotate(Utils.deg2rad(-dec)); 
             ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -r); ctx.strokeStyle = this.CONFIG.colors.compassArrow; ctx.lineWidth = 2; ctx.stroke();
             ctx.beginPath(); ctx.moveTo(0, -r - 2); ctx.lineTo(3, -r + 5); ctx.lineTo(-3, -r + 5); ctx.closePath(); ctx.fillStyle = this.CONFIG.colors.compassArrow; ctx.fill();
-            ctx.font = '10px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText('MN', 0, -r - 4); ctx.restore();
+            ctx.font = "11px 'IBM Plex Sans', 'Noto Sans JP', sans-serif"; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText('MN', 0, -r - 4); ctx.restore();
         }
         ctx.restore();
     },
@@ -376,7 +379,7 @@ export const drawing = {
             });
             
             this.state.annotations.lines.push({ 
-                points: pts, color: '#059669', lineWidth: 2, lineStyle: 'solid', 
+                points: pts, color: '#14533C', lineWidth: 2, lineStyle: 'solid', 
                 rotation: 0 
             });
             this.saveToLocalStorage(); this.pushState();
