@@ -87,7 +87,7 @@
         <div class="cmd-group">
           <label
             id="lblLoadJSON"
-            class="btn-file-load"
+            class="btn-file-load btn-emerald"
             title="測量データファイル（.json）を読み込む（フォルダやファイルを画面上にドロップしても開けます）"
           >
             <svg
@@ -115,7 +115,7 @@
           <button
             type="button"
             id="btnSaveJSON"
-            class="cmd-btn"
+            class="cmd-btn btn-slate"
             title="測量データをJSONファイル（.json）として保存"
           >
             <svg
@@ -137,7 +137,7 @@
           </button>
           <label
             id="lblLoadMDB"
-            class="btn-file-load"
+            class="btn-file-load btn-teal"
             title="コンパスtoGISのMDBファイル（.mdb）を読み込む（画面上にドロップしても開けます）"
           >
             <svg
@@ -165,7 +165,7 @@
           <button
             type="button"
             id="btnSaveMDB"
-            class="cmd-btn"
+            class="cmd-btn btn-steel"
             title="コンパスtoGISのMDBファイル（.mdb）にデータを上書き・追加保存"
           >
             <svg
@@ -193,7 +193,7 @@
           <button
             type="button"
             id="btnExportGeoJSON"
-            class="cmd-btn"
+            class="cmd-btn btn-indigo"
             title="GeoJSON形式で出力"
           >
             <svg
@@ -214,7 +214,7 @@
           <button
             type="button"
             id="btnExportShapefile"
-            class="cmd-btn"
+            class="cmd-btn btn-emerald"
             title="シェープファイル一式（ポリゴン・ライン・ポイント）をZIP形式で出力"
           >
             <svg
@@ -234,7 +234,7 @@
             </svg>
             <span>Shapefile</span>
           </button>
-          <button type="button" id="btnExportHTML" class="cmd-btn">
+          <button type="button" id="btnExportHTML" class="cmd-btn btn-primary">
             <svg
               viewBox="0 0 24 24"
               fill="none"
@@ -258,7 +258,7 @@
         <div class="cmd-divider" aria-hidden="true"></div>
 
         <div class="cmd-group">
-          <button type="button" id="btnProfile" class="btn-primary">
+          <button type="button" id="btnProfile" class="cmd-btn btn-amber">
             <svg
               viewBox="0 0 24 24"
               fill="none"
@@ -276,7 +276,7 @@
           <button
             type="button"
             id="btnSurvey"
-            class="cmd-btn cmd-btn--muted"
+            class="cmd-btn btn-sky"
             title="アンケートにご協力ください"
             onclick="
               window.open(
@@ -430,7 +430,7 @@
               <button
                 type="button"
                 id="btnOpenDMSModal"
-                class="action-link"
+                class="action-link btn-soft-emerald"
                 title="様々な形式の緯度経度（10進数や度分秒など）を解析して入力"
               >
                 貼付け
@@ -438,7 +438,7 @@
               <button
                 type="button"
                 id="btnCopyLatLon"
-                class="action-link"
+                class="action-link btn-soft-slate"
                 title="現在の緯度経度をクリップボードにコピー"
               >
                 コピー
@@ -482,7 +482,7 @@
               <button
                 type="button"
                 id="btnCalcMag"
-                class="action-link action-link--accent"
+                class="action-link btn-soft-blue"
                 title="国土地理院の近似式(2020年)から計算"
               >
                 計算
@@ -490,7 +490,7 @@
               <button
                 type="button"
                 id="btnCopyDeclination"
-                class="action-link"
+                class="action-link btn-soft-slate"
                 title="現在の偏角をクリップボードにコピー"
               >
                 コピー
@@ -507,7 +507,7 @@
               <button
                 type="button"
                 id="btnCopyClosureInfo"
-                class="action-link"
+                class="action-link btn-soft-slate"
                 title="閉合状況をクリップボードにコピー"
               >
                 コピー
@@ -545,7 +545,7 @@
               <button
                 type="button"
                 id="btnPasteAttr"
-                class="action-link"
+                class="action-link btn-soft-emerald"
                 title="Excelなどから属性データを貼り付け"
               >
                 貼付け
@@ -553,7 +553,7 @@
               <button
                 type="button"
                 id="btnCopyAttr"
-                class="action-link"
+                class="action-link btn-soft-slate"
                 title="現在の属性データをクリップボードにコピー"
               >
                 コピー
@@ -580,7 +580,7 @@
             <button
               type="button"
               id="btnPasteClipboard"
-              class="action-link"
+              class="action-link btn-soft-emerald"
               title="クリップボードから貼り付け"
             >
               貼付け
@@ -588,7 +588,7 @@
             <button
               type="button"
               id="btnCopyClipboard"
-              class="action-link"
+              class="action-link btn-soft-slate"
               title="現在のデータをクリップボードにコピー"
             >
               コピー
@@ -596,7 +596,7 @@
             <button
               type="button"
               id="btnLoadDemo"
-              class="action-link"
+              class="action-link btn-soft-sky"
               title="デモデータを読み込む"
             >
               デモ
@@ -604,7 +604,7 @@
             <button
               type="button"
               id="btnClear"
-              class="action-link action-link--danger"
+              class="action-link btn-soft-danger"
               title="すべてのデータをクリア"
             >
               クリア
@@ -757,7 +757,7 @@
             <button
               type="button"
               id="btnZoomFit"
-              class="icon-btn"
+              class="icon-btn icon-btn--emerald"
               title="図形全体が画面に収まるように表示をリセットします"
             >
               <svg
@@ -776,7 +776,7 @@
               </svg>
               <span>全体表示</span>
             </button>
-            <button type="button" id="btnToggleMap" class="icon-btn">
+            <button type="button" id="btnToggleMap" class="icon-btn icon-btn--indigo">
               <svg
                 viewBox="0 0 24 24"
                 fill="none"
@@ -823,7 +823,7 @@
             <button
               type="button"
               id="btnDeleteProp"
-              class="btn btn-compact btn-danger-ghost"
+              class="btn btn-compact btn-soft-danger"
               title="選択中の図形を削除"
             >
               削除
@@ -870,7 +870,7 @@
           <button type="button" id="btnCancelPaste" class="btn">
             キャンセル
           </button>
-          <button type="button" id="btnApplyPaste" class="btn-primary">
+          <button type="button" id="btnApplyPaste" class="btn btn-emerald">
             反映
           </button>
         </div>
@@ -897,7 +897,7 @@
         </div>
         <div class="modal-footer">
           <button type="button" id="btnCancelDMS" class="btn">キャンセル</button>
-          <button type="button" id="btnApplyDMS" class="btn-primary">
+          <button type="button" id="btnApplyDMS" class="btn btn-emerald">
             変換して反映
           </button>
         </div>
@@ -924,7 +924,7 @@
           <button type="button" id="btnCancelAttrPaste" class="btn">
             キャンセル
           </button>
-          <button type="button" id="btnApplyAttrPaste" class="btn-primary">
+          <button type="button" id="btnApplyAttrPaste" class="btn btn-emerald">
             反映
           </button>
         </div>
@@ -1041,7 +1041,7 @@
           >
             <div class="modal-option-title">
               <span>保存先のMDBファイル</span>
-              <label class="action-link">
+              <label class="action-link btn-soft-emerald">
                 MDBファイルを選択...
                 <input
                   type="file"
@@ -1090,7 +1090,7 @@
               <button
                 type="button"
                 id="btnAutoMdbKashoName"
-                class="action-link"
+                class="action-link btn-soft-indigo"
                 title="現在の属性（年度・事業区分・作業種・所有者・面積）から箇所名を自動生成"
               >
                 属性から自動生成
@@ -1108,7 +1108,7 @@
           <button type="button" id="btnCancelExport" class="btn">
             キャンセル
           </button>
-          <button type="button" id="btnApplyExport" class="btn-primary">
+          <button type="button" id="btnApplyExport" class="btn btn-primary">
             保存
           </button>
         </div>
@@ -1152,7 +1152,7 @@
           <button
             type="button"
             id="btnApplyImport"
-            class="btn-primary"
+            class="btn btn-emerald"
             disabled
           >
             開く
@@ -1227,7 +1227,7 @@
           <button type="button" id="btnCancelTextPrompt" class="btn">
             キャンセル
           </button>
-          <button type="button" id="btnApplyTextPrompt" class="btn-primary">
+          <button type="button" id="btnApplyTextPrompt" class="btn btn-primary">
             追加
           </button>
         </div>

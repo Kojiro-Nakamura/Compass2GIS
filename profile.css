@@ -232,7 +232,7 @@ textarea {
   padding: 0 10px;
   border-radius: var(--radius-md);
   font-size: var(--text-sm);
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1;
   display: inline-flex;
   align-items: center;
@@ -241,7 +241,8 @@ textarea {
   cursor: pointer;
   white-space: nowrap;
   transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out),
-    border-color 160ms var(--ease-out), transform 160ms var(--ease-out);
+    border-color 160ms var(--ease-out), box-shadow 160ms var(--ease-out),
+    transform 160ms var(--ease-out);
 }
 
 .cmd-btn:hover:not(:disabled) {
@@ -252,6 +253,11 @@ textarea {
 
 .cmd-btn:active:not(:disabled) {
   transform: translateY(1px);
+}
+
+.cmd-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .cmd-btn svg,
@@ -299,14 +305,12 @@ textarea {
   cursor: not-allowed;
 }
 
-.btn-primary {
+:where(.btn-primary) {
   appearance: none;
   height: 36px;
   padding: 0 14px;
   border-radius: var(--radius-md);
-  border: 1px solid var(--accent);
-  background-color: var(--accent);
-  color: #ffffff;
+  border: 1px solid transparent;
   font-size: var(--text-body);
   font-weight: 600;
   line-height: 1;
@@ -316,19 +320,94 @@ textarea {
   gap: 6px;
   cursor: pointer;
   white-space: nowrap;
-  box-shadow: var(--shadow-sm);
   transition: background-color 160ms var(--ease-out), border-color 160ms var(--ease-out),
     box-shadow 160ms var(--ease-out), transform 160ms var(--ease-out);
 }
 
+/* GNSStoGIS Solid Gradient Button Palette */
+.btn-primary {
+  background-color: #1668dc;
+  background-image: linear-gradient(180deg, #2575ec 0%, #1668dc 100%);
+  color: #ffffff;
+  border-color: transparent;
+  box-shadow: 0 1px 2px rgba(22, 104, 220, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
 .btn-primary:hover:not(:disabled) {
-  background-color: var(--accent-hover);
-  border-color: var(--accent-hover);
-  box-shadow: 0 2px 6px rgba(20, 83, 60, 0.25);
+  background-color: #1254b5;
+  background-image: none;
+  border-color: transparent;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(22, 104, 220, 0.3);
 }
 
 .btn-primary:active:not(:disabled) {
   transform: translateY(1px);
+}
+
+.btn-indigo {
+  background-color: #4f46e5;
+  background-image: linear-gradient(180deg, #6366f1 0%, #4f46e5 100%);
+  color: #ffffff;
+  border-color: transparent;
+  box-shadow: 0 1px 2px rgba(79, 70, 229, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.btn-indigo:hover:not(:disabled) {
+  background-color: #4338ca;
+  background-image: none;
+  border-color: transparent;
+  color: #ffffff;
+}
+
+.btn-emerald {
+  background-color: #047857;
+  background-image: linear-gradient(180deg, #059669 0%, #047857 100%);
+  color: #ffffff;
+  border-color: transparent;
+  box-shadow: 0 1px 2px rgba(4, 120, 87, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.btn-emerald:hover:not(:disabled) {
+  background-color: #065f46;
+  background-image: none;
+  border-color: transparent;
+  color: #ffffff;
+}
+
+.btn-slate {
+  background-color: #334155;
+  background-image: linear-gradient(180deg, #475569 0%, #334155 100%);
+  color: #ffffff;
+  border-color: transparent;
+  box-shadow: 0 1px 2px rgba(30, 41, 59, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+.btn-slate:hover:not(:disabled) {
+  background-color: #1e293b;
+  background-image: none;
+  border-color: transparent;
+  color: #ffffff;
+}
+
+.btn-danger {
+  background-color: #dc2626;
+  background-image: linear-gradient(180deg, #ef4444 0%, #dc2626 100%);
+  color: #ffffff;
+  border-color: transparent;
+  box-shadow: 0 1px 2px rgba(220, 38, 38, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.btn-danger:hover:not(:disabled) {
+  background-color: #b91c1c;
+  background-image: none;
+  border-color: transparent;
+  color: #ffffff;
+}
+
+.profile-actions > .btn-primary {
+  height: 36px;
+  font-size: var(--text-body);
 }
 
 .btn-primary--compact {
@@ -540,6 +619,102 @@ textarea {
   color: var(--ink-primary);
 }
 
+.action-link:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn-soft-emerald {
+  background-color: #d1fae5;
+  color: #065f46;
+  border-color: #6ee7b7;
+  font-weight: 600;
+}
+
+.btn-soft-emerald:hover:not(:disabled) {
+  background-color: #047857;
+  color: #ffffff;
+  border-color: #047857;
+}
+
+.btn-soft-slate {
+  background-color: #e2e8f0;
+  color: #1e293b;
+  border-color: #cbd5e1;
+  font-weight: 600;
+}
+
+.btn-soft-slate:hover:not(:disabled) {
+  background-color: #334155;
+  color: #ffffff;
+  border-color: #334155;
+}
+
+.btn-soft-sky {
+  background-color: #e0f2fe;
+  color: #0369a1;
+  border-color: #7dd3fc;
+  font-weight: 600;
+}
+
+.btn-soft-sky:hover:not(:disabled) {
+  background-color: #0278b8;
+  color: #ffffff;
+  border-color: #0278b8;
+}
+
+.btn-soft-blue {
+  background-color: #dbeafe;
+  color: #1e40af;
+  border-color: #93c5fd;
+  font-weight: 600;
+}
+
+.btn-soft-blue:hover:not(:disabled) {
+  background-color: #1668dc;
+  color: #ffffff;
+  border-color: #1668dc;
+}
+
+.btn-soft-indigo {
+  background-color: #e0e7ff;
+  color: #3730a3;
+  border-color: #a5b4fc;
+  font-weight: 600;
+}
+
+.btn-soft-indigo:hover:not(:disabled) {
+  background-color: #4f46e5;
+  color: #ffffff;
+  border-color: #4f46e5;
+}
+
+.btn-soft-amber {
+  background-color: #fef3c7;
+  color: #92400e;
+  border-color: #fcd34d;
+  font-weight: 600;
+}
+
+.btn-soft-amber:hover:not(:disabled) {
+  background-color: #d97706;
+  color: #ffffff;
+  border-color: #d97706;
+}
+
+.btn-soft-danger {
+  background-color: #fee2e2;
+  color: #b91c1c;
+  border-color: #fca5a5;
+  font-weight: 600;
+}
+
+.btn-soft-danger:hover:not(:disabled) {
+  background-color: #dc2626;
+  color: #ffffff;
+  border-color: #dc2626;
+}
+
 .action-link--accent {
   background-color: var(--accent-soft);
   border-color: var(--accent-border);
@@ -601,7 +776,8 @@ textarea {
 }
 
 .seg-btn.is-active {
-  background-color: var(--accent);
+  background-color: #1668dc;
+  background-image: linear-gradient(180deg, #2575ec 0%, #1668dc 100%);
   color: #ffffff;
 }
 
@@ -791,8 +967,8 @@ textarea {
   padding: 0;
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--ink-muted);
+  background: #eff6ff;
+  color: #1668dc;
   font-size: var(--text-sm);
   font-weight: 700;
   display: inline-flex;
@@ -804,15 +980,31 @@ textarea {
 }
 
 .row-btn:hover {
-  background-color: var(--accent-soft);
-  border-color: var(--accent-border);
-  color: var(--accent);
+  background-color: #1668dc;
+  border-color: transparent;
+  color: #ffffff;
+}
+
+.row-btn.split-btn {
+  background-color: #fef3c7;
+  color: #b45309;
+}
+
+.row-btn.split-btn:hover {
+  background-color: #d97706;
+  border-color: transparent;
+  color: #ffffff;
+}
+
+.row-btn.del-btn {
+  background-color: #fef2f2;
+  color: #dc2626;
 }
 
 .row-btn.del-btn:hover {
-  background-color: var(--danger-soft);
-  border-color: var(--danger-border);
-  color: var(--danger);
+  background-color: #dc2626;
+  border-color: transparent;
+  color: #ffffff;
 }
 
 .table-add-row {
@@ -1148,13 +1340,26 @@ textarea {
 }
 
 .zoom-dock-btn:hover {
-  background-color: var(--bg-hover);
+  background-color: #eff6ff;
   color: var(--ink-primary);
 }
 
 .zoom-dock-btn svg {
   width: 16px;
   height: 16px;
+}
+
+#btnZoomOut svg,
+#btnZoomIn svg {
+  color: #1668dc;
+}
+
+#btnFit svg {
+  color: #047857;
+}
+
+#btnFit:hover {
+  background-color: #ecfdf5;
 }
 
 /* Calculation Result Table */

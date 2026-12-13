@@ -75,7 +75,7 @@ class CompassSurveyApp {
                     const btn = document.createElement('button');
                     btn.type = 'button';
                     btn.id = 'btnSaveMDB';
-                    btn.className = 'cmd-btn';
+                    btn.className = 'cmd-btn btn-steel';
                     btn.title = 'コンパスtoGISのMDBファイル（.mdb）にデータを上書き・追加保存';
                     btn.textContent = 'MDB保存';
                     btnSaveJSONEl.insertAdjacentElement('afterend', btn);
@@ -83,7 +83,7 @@ class CompassSurveyApp {
                 if (!$id('inputFileMDB') && btnSaveJSONEl) {
                     const lblMdb = document.createElement('label');
                     lblMdb.id = 'lblLoadMDB';
-                    lblMdb.className = 'btn-file-load';
+                    lblMdb.className = 'btn-file-load btn-teal';
                     lblMdb.title = 'コンパスtoGISのMDBファイル（.mdb）を読み込む（画面上にドロップしても開けます）';
                     lblMdb.textContent = 'MDB読込';
                     const inpMdb = document.createElement('input');
@@ -1040,7 +1040,7 @@ class CompassSurveyApp {
                 const container = $id('areaResults');
                 if (complexAreas.length > 0) {
                     container.style.display = 'block';
-                    let html = '<div class="area-header"><div class="area-title">区画ごとの面積</div><button type="button" id="btnCopyAreaResults" class="action-link area-copy-btn">コピー</button></div><div class="area-container">';
+                    let html = '<div class="area-header"><div class="area-title">区画ごとの面積</div><button type="button" id="btnCopyAreaResults" class="action-link btn-soft-slate area-copy-btn">コピー</button></div><div class="area-container">';
                     let totalNetArea = 0, holeGlobalIndex = 1, copyText = '区画名 面積(ha)\n'; 
                     
                     complexAreas.forEach((a, i) => {
