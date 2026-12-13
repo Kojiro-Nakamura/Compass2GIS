@@ -265,12 +265,18 @@ body { font-family: 'IBM Plex Sans', 'Noto Sans JP', sans-serif; font-size: 10pt
 table { border-collapse: collapse; border: 1px solid #000; } th, td { border: 1px solid #000; padding: 6px; } th { background: #f2f2f2; }
 .attr-table-wrapper { top: 15mm; left: 15mm; } .result-table-wrapper { top: 15mm; right: 15mm; transform-origin: top right; } .area-table-wrapper { top: 80mm; left: 15mm; }
 .instruction { position: fixed; top: 0; left: 0; width: 100%; box-sizing: border-box; background: #111D18; color: #F3F5F4; padding: 8px 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px; z-index: 100; border-bottom: 1px solid #263B32; box-shadow: 0 2px 8px rgba(17,29,24,0.2); }
-.btn { background: #22352D; color: #FFFFFF; border: 1px solid #3B554A; padding: 6px 12px; border-radius: 5px; cursor: pointer; font-size: 13px; font-weight: 600; margin-left: 6px; transition: background-color 160ms ease, border-color 160ms ease; }
-.btn:hover { background: #2D453B; }
-.btn-save { background: #14533C; border-color: #1D6E51; }
-.btn-save:hover { background: #0D3D2B; }
+.btn { background: #059669; color: #FFFFFF; border: 1px solid transparent; padding: 6px 12px; border-radius: 5px; cursor: pointer; font-size: 13px; font-weight: 600; margin-left: 6px; transition: background-color 160ms ease, border-color 160ms ease; }
+.btn:hover { background: #047857; }
+.btn-save { background: #1668dc; border-color: transparent; }
+.btn-save:hover { background: #1254b5; }
+.btn-dxf { background: #d97706; border-color: transparent; }
+.btn-dxf:hover { background: #b45309; }
+.btn-close { background: #dc2626; border-color: transparent; }
+.btn-close:hover { background: #b91c1c; }
 .btn-zoom { background: #22352D; color: white; border: 1px solid #3B554A; border-radius: 4px; width: 26px; height: 26px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; font-weight: bold; padding: 0; line-height: 1; transition: background-color 160ms ease, border-color 160ms ease; }
 .btn-zoom:hover { background: #14533C; border-color: #9CC5B4; }
+#btnFitScreen { background: #1668dc; border-color: transparent; }
+#btnFitScreen:hover { background: #1254b5; border-color: transparent; }
 .map-cropper { outline: 1px dashed transparent; pointer-events: auto; }
 .map-cropper.active { outline-color: #B85D19; }
 .resize-handle { position: absolute; width: 12px; height: 12px; background: #fff; border: 1px solid #111D18; display: none; z-index: 10; pointer-events: auto; }
@@ -334,9 +340,9 @@ table { border-collapse: collapse; border: 1px solid #000; } th, td { border: 1p
     </div>
     <div style="white-space: nowrap;">
         <button class="btn" onclick="window.print()">印刷</button>
-        <button class="btn" id="btnSaveDXF" style="background: #9A4D09; border-color: #B85D19;">DXF保存</button>
+        <button class="btn btn-dxf" id="btnSaveDXF">DXF保存</button>
         <button class="btn btn-save" id="btnSaveHTML">HTML保存</button>
-        <button class="btn" onclick="window.close()" style="background: #B4232C; border-color: #D93843;">閉じる</button>
+        <button class="btn btn-close" onclick="window.close()">閉じる</button>
     </div>
 </div>
 <div class="page-wrapper">
