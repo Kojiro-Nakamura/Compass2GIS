@@ -137,7 +137,7 @@ function resolveDbfFieldNames(fieldDefs, encoding) {
  * Builds a dBASE III+ (.dbf) binary file as a Uint8Array.
  */
 export function buildDbf(records, fieldDefs, encoding = 'SJIS') {
-    const resolvedFields = resolveDbfFieldNames(fieldDefs, encoding).map(f => {
+    const resolvedFields = resolveDbfFieldNames(fieldDefs.slice(0, 255), encoding).map(f => {
         if (f.type === 'N') {
             return {
                 ...f,
@@ -442,13 +442,22 @@ function crc32(bytes) {
 /**
  * Packages an array of { name: string, data: Uint8Array } into a standard .zip Uint8Array.
  */
+function sanitizeZipEntryName(name) {
+    const cleaned = String(name ?? 'file')
+        .replace(/[\x00-\x1f\x7f]/g, '')
+        .replace(/[/\\]+/g, '_')
+        .replace(/\.{2,}/g, '_')
+        .replace(/^[.\s]+|[.\s]+$/g, '');
+    return cleaned || 'file';
+}
+
 export function buildZipArchive(files) {
     const now = new Date();
     const dosTime = ((now.getHours() & 0x1f) << 11) | ((now.getMinutes() & 0x3f) << 5) | ((now.getSeconds() >> 1) & 0x1f);
     const dosDate = (((now.getFullYear() - 1980) & 0x7f) << 9) | (((now.getMonth() + 1) & 0x0f) << 5) | (now.getDate() & 0x1f);
 
     const entries = files.map(f => {
-        const nameBytes = new TextEncoder().encode(f.name);
+        const nameBytes = new TextEncoder().encode(sanitizeZipEntryName(f.name));
         const data = f.data instanceof Uint8Array ? f.data : new Uint8Array(f.data);
         const crc = crc32(data);
         return { nameBytes, data, crc };

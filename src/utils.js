@@ -64,5 +64,142 @@ export const Utils = {
         t = Math.max(0, Math.min(1, t));
         return Math.sqrt(Math.pow(p.x - (p1.x + t * (p2.x - p1.x)), 2) + Math.pow(p.y - (p1.y + t * (p2.y - p1.y)), 2));
     },
-    escapeHTML: (str) => String(str ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+    escapeHTML: (str) => String(str ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])),
+    isForbiddenKey: (key) => key === '__proto__' || key === 'prototype' || key === 'constructor',
+    safeJsonForScript: (val) => JSON.stringify(val ?? '')
+        .replace(/</g, '\\u003c')
+        .replace(/>/g, '\\u003e')
+        .replace(/&/g, '\\u0026')
+        .replace(/\u2028/g, '\\u2028')
+        .replace(/\u2029/g, '\\u2029'),
+    sanitizeColor: (color, fallback = '#14533C') => {
+        if (typeof color !== 'string') return fallback;
+        const trimmed = color.trim();
+        if (/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(trimmed)) return trimmed;
+        if (/^rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}(?:\s*,\s*(?:0|1|0?\.\d+))?\s*\)$/.test(trimmed)) return trimmed;
+        return fallback;
+    },
+    sanitizeFiniteNumber: (val, fallback = 0, min = -Infinity, max = Infinity) => {
+        if (val === null || val === undefined || val === '' || typeof val === 'boolean') return fallback;
+        const num = Number(val);
+        if (!Number.isFinite(num)) return fallback;
+        return Math.min(max, Math.max(min, num));
+    },
+    sanitizeFileName: (name, fallback = 'compass_survey_data') => {
+        if (name === null || name === undefined) return fallback;
+        let s = String(name)
+            .replace(/[\x00-\x1f\x7f]/g, '')
+            .replace(/^[.\s]+|[.\s]+$/g, '')
+            .replace(/[/\\:*?"<>|]/g, '_')
+            .replace(/\.{2,}/g, '_')
+            .replace(/^[.\s]+|[.\s]+$/g, '')
+            .slice(0, 120)
+            .replace(/[.\s]+$/g, '');
+        if (!s || /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$/i.test(s)) return fallback;
+        return s;
+    },
+    sanitizeImageDataURL: (url) => {
+        if (typeof url !== 'string' || url.length > 5 * 1024 * 1024) return null;
+        const trimmed = url.trim();
+        if (/^data:image\/(png|jpeg|jpg|gif|webp|bmp);base64,[A-Za-z0-9+/=\s]+$/i.test(trimmed)) {
+            return trimmed;
+        }
+        return null;
+    },
+    safeCosLat: (lat) => {
+        const clamped = Math.max(-85, Math.min(85, Number(lat) || 0));
+        return Math.max(0.01, Math.cos(Utils.deg2rad(clamped)));
+    },
+    sanitizeSurveyData: (raw) => {
+        const empty = { tableData: [], attributes: [], annotations: { texts: [], lines: [] }, settings: {}, previewImage: null };
+        if (!raw || typeof raw !== 'object') return empty;
+
+        const isFiniteVal = (v) => v !== null && v !== undefined && v !== '' && typeof v !== 'boolean' && Number.isFinite(Number(v));
+
+        const tableData = Array.isArray(raw.tableData)
+            ? raw.tableData.slice(0, 50000).filter(Array.isArray).map(r => [
+                String(r[0] ?? ''),
+                String(r[1] ?? ''),
+                String(r[2] ?? ''),
+                String(r[3] ?? ''),
+                String(r[4] ?? ''),
+                r[5] === true || r[5] === 'true',
+                r[6] !== false && r[6] !== 'false'
+            ])
+            : [];
+
+        const attributes = Array.isArray(raw.attributes)
+            ? raw.attributes.slice(0, 500).filter(a => a && typeof a === 'object').map(a => ({
+                name: String(a.name ?? ''),
+                value: String(a.value ?? '')
+            }))
+            : [];
+
+        const texts = [];
+        const lines = [];
+        if (raw.annotations && typeof raw.annotations === 'object') {
+            if (Array.isArray(raw.annotations.texts)) {
+                for (const t of raw.annotations.texts.slice(0, 5000)) {
+                    if (!t || typeof t !== 'object' || !isFiniteVal(t.x) || !isFiniteVal(t.y)) continue;
+                    const item = {
+                        text: String(t.text ?? ''),
+                        x: Number(t.x),
+                        y: Number(t.y),
+                        color: Utils.sanitizeColor(t.color, '#14533C'),
+                        fontSize: Utils.sanitizeFiniteNumber(t.fontSize, 14, 4, 200),
+                        rotation: Utils.sanitizeFiniteNumber(t.rotation, 0, -100, 100)
+                    };
+                    if (isFiniteVal(t.baseX)) item.baseX = Number(t.baseX);
+                    if (isFiniteVal(t.baseY)) item.baseY = Number(t.baseY);
+                    if (isFiniteVal(t.baseRotation)) item.baseRotation = Utils.sanitizeFiniteNumber(t.baseRotation, 0, -100, 100);
+                    texts.push(item);
+                }
+            }
+            if (Array.isArray(raw.annotations.lines)) {
+                const allowedStyles = ['solid', 'dashed', 'dotted'];
+                for (const l of raw.annotations.lines.slice(0, 5000)) {
+                    if (!l || typeof l !== 'object' || !Array.isArray(l.points) || l.points.length < 2 || l.points.length > 10000) continue;
+                    const pts = [];
+                    let valid = true;
+                    for (const p of l.points) {
+                        if (!p || typeof p !== 'object' || !isFiniteVal(p.x) || !isFiniteVal(p.y)) { valid = false; break; }
+                        const pt = { x: Number(p.x), y: Number(p.y) };
+                        if (isFiniteVal(p.baseX)) pt.baseX = Number(p.baseX);
+                        if (isFiniteVal(p.baseY)) pt.baseY = Number(p.baseY);
+                        pts.push(pt);
+                    }
+                    if (!valid) continue;
+                    lines.push({
+                        points: pts,
+                        color: Utils.sanitizeColor(l.color, '#14533C'),
+                        lineWidth: Utils.sanitizeFiniteNumber(l.lineWidth, 2, 1, 50),
+                        lineStyle: allowedStyles.includes(l.lineStyle) ? l.lineStyle : 'solid',
+                        rotation: Utils.sanitizeFiniteNumber(l.rotation, 0, -100, 100)
+                    });
+                }
+            }
+        }
+
+        const settings = {};
+        if (raw.settings && typeof raw.settings === 'object') {
+            const s = raw.settings;
+            if (s.lat !== undefined && isFiniteVal(s.lat)) settings.lat = Utils.sanitizeFiniteNumber(s.lat, 34.097294, -85, 85);
+            if (s.lon !== undefined && isFiniteVal(s.lon)) settings.lon = Utils.sanitizeFiniteNumber(s.lon, 135.434808, -180, 180);
+            if (s.declination !== undefined && isFiniteVal(s.declination)) settings.declination = Utils.sanitizeFiniteNumber(s.declination, 0, -180, 180);
+            if (s.magDeclinationChecked !== undefined) settings.magDeclinationChecked = Boolean(s.magDeclinationChecked);
+            if (s.compassAdjustmentChecked !== undefined) settings.compassAdjustmentChecked = Boolean(s.compassAdjustmentChecked);
+            if (s.convertEPtoBPChecked !== undefined) settings.convertEPtoBPChecked = Boolean(s.convertEPtoBPChecked);
+            if (s.nodeLabelInterval !== undefined && ['0', '1', '2', '5', '10'].includes(String(s.nodeLabelInterval))) {
+                settings.nodeLabelInterval = String(s.nodeLabelInterval);
+            }
+        }
+
+        return {
+            tableData,
+            attributes,
+            annotations: { texts, lines },
+            settings,
+            previewImage: Utils.sanitizeImageDataURL(raw.previewImage)
+        };
+    }
 };

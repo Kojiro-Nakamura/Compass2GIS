@@ -1,5 +1,6 @@
 import { generateProfileDXF, generateCombinedProfileDXF } from './dxfProfile.js';
 import { drawProfileSVG } from './svgProfile.js';
+import { Utils } from './utils.js';
 import {
     ROUTE_COLORS,
     getRouteColor,
@@ -61,23 +62,20 @@ const pickerState = {
 // ユーティリティ
 // ------------------------------------------
 function escapeHtml(str) {
-    return String(str ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
+    return Utils.escapeHTML(str);
 }
 
 function formatNum(num, dec = 2) {
-    return Number(num).toLocaleString('en-US', {
+    const n = Number(num);
+    if (!Number.isFinite(n)) return (0).toFixed(dec);
+    return n.toLocaleString('en-US', {
         minimumFractionDigits: dec,
         maximumFractionDigits: dec,
     });
 }
 
 function sanitizeFileName(name) {
-    return String(name || 'profile').replace(/[\\/:*?"<>|\s]+/g, '_').replace(/^_+|_+$/g, '') || 'profile';
+    return Utils.sanitizeFileName(name, 'profile');
 }
 
 function getActiveRoute() {
@@ -102,8 +100,8 @@ function getScaleAndPaperFromDOM() {
     const paperOpt = paperSelect.options[paperSelect.selectedIndex];
     const pw = parseFloat(paperOpt.getAttribute('data-w')) || 420;
     const ph = parseFloat(paperOpt.getAttribute('data-h')) || 297;
-    const scaleH = Math.max(1, parseFloat(document.getElementById('scaleH').value) || 1000);
-    const scaleV = Math.max(1, parseFloat(document.getElementById('scaleV').value) || 1000);
+    const scaleH = Utils.sanitizeFiniteNumber(parseFloat(document.getElementById('scaleH').value), 1000, 1, 1000000);
+    const scaleV = Utils.sanitizeFiniteNumber(parseFloat(document.getElementById('scaleV').value), 1000, 1, 1000000);
     return { pw, ph, scaleH, scaleV };
 }
 
@@ -177,23 +175,28 @@ function loadPlanSourceFromStorage() {
         (!savedState || !savedState.savedAt || (payload.timestamp || 0) >= savedState.savedAt);
 
     if (usePayload) {
-        const rows = payload.rows.map((r, idx) => ({
-            id: r.id || `plan-${idx}`,
-            rowIndex: r.rowIndex !== undefined ? r.rowIndex : idx,
-            pt: String(r.pt || '').trim(),
-            target: String(r.target || '').trim(),
-            azi: String(r.azi ?? '0'),
-            vAngle: String(r.vAngle ?? '0'),
-            sDist: String(r.sDist ?? '0'),
-            isAux: !!r.isAux,
-            includeProfile: r.includeProfile !== false,
+        const rows = payload.rows.slice(0, 50000).map((r, idx) => ({
+            id: String(r?.id || `plan-${idx}`),
+            rowIndex: Number.isFinite(Number(r?.rowIndex)) ? Math.trunc(Number(r.rowIndex)) : idx,
+            pt: String(r?.pt || '').trim(),
+            target: String(r?.target || '').trim(),
+            azi: String(r?.azi ?? '0'),
+            vAngle: String(r?.vAngle ?? '0'),
+            sDist: String(r?.sDist ?? '0'),
+            isAux: !!r?.isAux,
+            includeProfile: r?.includeProfile !== false,
         })).filter(r => r.pt && r.target);
 
         planSource = {
             rows,
             nodes: computePlanNodes(rows, payload.nodes, payload.settings || {}),
-            attributes: Array.isArray(payload.attributes) ? payload.attributes : [],
-            settings: payload.settings || {},
+            attributes: Array.isArray(payload.attributes)
+                ? payload.attributes.slice(0, 500).filter(a => a && typeof a === 'object').map(a => ({
+                    name: String(a.name ?? ''),
+                    value: String(a.value ?? '')
+                }))
+                : [],
+            settings: payload.settings && typeof payload.settings === 'object' ? payload.settings : {},
             sourceType: 'planPayload',
         };
         updatePlanSourceBadge(`平面図データ取込済 (${rows.length}区間)`);
@@ -1266,19 +1269,23 @@ function renderMiniPlan(svgId, viewKey) {
         return;
     }
 
+    const safeSvgId = escapeHtml(svgId);
+    const activeColor = Utils.sanitizeColor(active?.color, '#2563eb');
     let html = `<defs>
-        <marker id="arrow-${svgId}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto-start-reverse">
-            <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="${escapeHtml(active?.color || '#2563eb')}" />
+        <marker id="arrow-${safeSvgId}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="${activeColor}" />
         </marker>
     </defs>`;
 
-    html += `<g transform="translate(${view.tx.toFixed(2)}, ${view.ty.toFixed(2)}) scale(${z.toFixed(6)})">`;
+    html += `<g transform="translate(${Utils.sanitizeFiniteNumber(view.tx, 0).toFixed(2)}, ${Utils.sanitizeFiniteNumber(view.ty, 0).toFixed(2)}) scale(${z.toFixed(6)})">`;
+
+    const isFinitePt = (p) => p && Number.isFinite(Number(p.x)) && Number.isFinite(Number(p.y));
 
     // 1. 背景の全測線（補助線・未割当・他タブ）
     rows.forEach(row => {
         const p1 = nodes.get(row.pt);
         const p2 = nodes.get(row.target);
-        if (!p1 || !p2) return;
+        if (!isFinitePt(p1) || !isFinitePt(p2)) return;
 
         const isActiveEdge = activeEdgeIds.has(row.id);
         if (isActiveEdge) return; // 後で最前面に描画
@@ -1295,7 +1302,7 @@ function renderMiniPlan(svgId, viewKey) {
             dash = `${4 * inv} ${3 * inv}`;
             opacity = '0.7';
         } else if (assignedRoutes.length > 0) {
-            stroke = assignedRoutes[0].color || '#64748b';
+            stroke = Utils.sanitizeColor(assignedRoutes[0].color, '#64748b');
             width = 2.2 * inv;
             opacity = '0.45';
         }
@@ -1304,19 +1311,18 @@ function renderMiniPlan(svgId, viewKey) {
     });
 
     // 2. アクティブタブの路線（太線 + 方向矢印）
-    const activeColor = active?.color || '#2563eb';
     (active?.segments || []).forEach(seg => {
         const p1 = nodes.get(seg.pt);
         const p2 = nodes.get(seg.target);
-        if (!p1 || !p2) return;
-        html += `<line x1="${p1.x}" y1="${-p1.y}" x2="${p2.x}" y2="${-p2.y}" stroke="${activeColor}" stroke-width="${4.2 * inv}" stroke-linecap="round" marker-end="url(#arrow-${svgId})" />`;
+        if (!isFinitePt(p1) || !isFinitePt(p2)) return;
+        html += `<line x1="${p1.x}" y1="${-p1.y}" x2="${p2.x}" y2="${-p2.y}" stroke="${activeColor}" stroke-width="${4.2 * inv}" stroke-linecap="round" marker-end="url(#arrow-${safeSvgId})" />`;
     });
 
     // 3. 測線クリック用透明ヒットライン（区間クリックモードまたは全般）
     rows.forEach(row => {
         const p1 = nodes.get(row.pt);
         const p2 = nodes.get(row.target);
-        if (!p1 || !p2) return;
+        if (!isFinitePt(p1) || !isFinitePt(p2)) return;
         const cursor = miniPlanState.mode === 'edge' ? 'pointer' : 'inherit';
         html += `<line class="mini-edge-hit" data-edge-id="${escapeHtml(row.id)}" x1="${p1.x}" y1="${-p1.y}" x2="${p2.x}" y2="${-p2.y}" stroke="transparent" stroke-width="${14 * inv}" style="cursor:${cursor}" />`;
     });
@@ -1337,6 +1343,7 @@ function renderMiniPlan(svgId, viewKey) {
     const labelEvery = totalNodes > 40 && z < 2 ? 3 : totalNodes > 20 && z < 1.2 ? 2 : 1;
 
     nodes.forEach((n, name) => {
+        if (!isFinitePt(n)) return;
         const isStartSelected = miniPlanState.startStation === name;
         const isActiveStart = activeStartPt === name;
         const isActiveEnd = activeEndPt === name;
@@ -1595,7 +1602,7 @@ function renderPlanPickerRows() {
         rows.forEach((row, visIdx) => {
             const assigned = assignMap.get(row.id) || [];
             const badges = assigned.length > 0
-                ? assigned.map(r => `<span class="picker-route-tag"><span class="route-dot" style="background:${escapeHtml(r.color)}"></span>${escapeHtml(r.name)}</span>`).join('')
+                ? assigned.map(r => `<span class="picker-route-tag"><span class="route-dot" style="background:${Utils.sanitizeColor(r.color, '#14533C')}"></span>${escapeHtml(r.name)}</span>`).join('')
                 : `<span class="picker-unassigned">未割当</span>`;
             const isChecked = pickerState.selectedIds.has(row.id);
 
@@ -1603,7 +1610,7 @@ function renderPlanPickerRows() {
             tr.className = isChecked ? 'is-selected' : '';
             tr.innerHTML = `
                 <td><input type="checkbox" ${isChecked ? 'checked' : ''} style="pointer-events:none"></td>
-                <td style="color:var(--ink-muted)">${row.rowIndex + 1}</td>
+                <td style="color:var(--ink-muted)">${escapeHtml(String((Number(row.rowIndex) || 0) + 1))}</td>
                 <td style="font-weight:600">${escapeHtml(row.pt)}</td>
                 <td style="font-weight:600">${escapeHtml(row.target)}</td>
                 <td>${escapeHtml(row.azi)}</td>

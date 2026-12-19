@@ -1,6 +1,21 @@
+import { Utils } from './utils.js';
+
 export function drawProfileSVG(drawingData, attrs, svgElement) {
     if (!drawingData || !svgElement) return;
-    const { results, graphElevBase, pw, ph, scaleH, scaleV, viewX, viewY, viewW, viewH } = drawingData;
+    const { results } = drawingData;
+    if (!Array.isArray(results) || results.length === 0) return;
+
+    const safeNum = (v, fallback = 0) => Utils.sanitizeFiniteNumber(v, fallback);
+    const graphElevBase = safeNum(drawingData.graphElevBase, 0);
+    const pw = safeNum(drawingData.pw, 420);
+    const ph = safeNum(drawingData.ph, 297);
+    const scaleH = Math.max(1, safeNum(drawingData.scaleH, 1000));
+    const scaleV = Math.max(1, safeNum(drawingData.scaleV, 1000));
+    const viewX = safeNum(drawingData.viewX, 0);
+    const viewY = safeNum(drawingData.viewY, 0);
+    const viewW = Math.max(1, safeNum(drawingData.viewW, pw));
+    const viewH = Math.max(1, safeNum(drawingData.viewH, ph));
+    const safeAttrs = attrs || {};
 
     svgElement.setAttribute('viewBox', `${viewX} ${viewY} ${viewW} ${viewH}`);
     svgElement.setAttribute('width', viewW);
@@ -28,20 +43,24 @@ export function drawProfileSVG(drawingData, attrs, svgElement) {
     const graphBaseY = ph - 30 - (numBands * pitch) - 5;
 
     // 終点の計算
-    const totalDistCAD = (results[results.length - 1].cDist * 1000) / scaleH;
+    const totalDistCAD = (safeNum(results[results.length - 1].cDist, 0) * 1000) / scaleH;
     const endX = startX + totalDistCAD;
     const tableEndX = endX + marginX; 
 
     // Y軸スケール (グリッド)
-    const minElev = Math.min(...results.map(r => r.elev));
-    const maxElev = Math.max(...results.map(r => r.elev));
+    const elevs = results.map(r => safeNum(r.elev, 0));
+    const minElev = Math.min(...elevs);
+    const maxElev = Math.max(...elevs);
     
     let gridMinY = Math.floor(minElev / 5) * 5;
     let gridMaxY = Math.ceil(maxElev / 5) * 5;
     if (gridMaxY === gridMinY) gridMaxY += 5;
 
+    const elevSpan = gridMaxY - gridMinY;
+    const gridStep = Math.max(5, Math.ceil(elevSpan / 200 / 5) * 5);
+
     // グリッド線
-    for (let e = gridMinY; e <= gridMaxY; e += 5) {
+    for (let e = gridMinY; e <= gridMaxY; e += gridStep) {
         const y = graphBaseY - ((e - graphElevBase) * 1000) / scaleV;
         html += `<line x1="${dataBoxX}" y1="${y}" x2="${tableEndX}" y2="${y}" stroke="#e5e7eb" stroke-width="0.5" />`;
         html += `<text x="${dataBoxX - 2}" y="${y}" font-size="2.5" fill="#6b7280" text-anchor="end" dominant-baseline="middle">${e.toFixed(2)}</text>`;
@@ -52,8 +71,8 @@ export function drawProfileSVG(drawingData, attrs, svgElement) {
     let polyPts = "";
     for (let i = 0; i < results.length; i++) {
         const r = results[i];
-        const px = startX + r.cDist * (1000 / scaleH);
-        const py = graphBaseY - (r.elev - graphElevBase) * (1000 / scaleV);
+        const px = startX + safeNum(r.cDist, 0) * (1000 / scaleH);
+        const py = graphBaseY - (safeNum(r.elev, 0) - graphElevBase) * (1000 / scaleV);
         polyPts += `${px},${py} `;
     }
     html += `<polyline points="${polyPts.trim()}" fill="none" stroke="#ef4444" stroke-width="1.0" />`;
@@ -77,19 +96,23 @@ export function drawProfileSVG(drawingData, attrs, svgElement) {
     // 縦線とデータ
     for (let i = 0; i < results.length; i++) {
         const r = results[i];
-        const px = startX + r.cDist * (1000 / scaleH);
-        const py = graphBaseY - (r.elev - graphElevBase) * (1000 / scaleV);
+        const cDist = safeNum(r.cDist, 0);
+        const hDist = safeNum(r.hDist, 0);
+        const grad = safeNum(r.grad, 0);
+        const elev = safeNum(r.elev, 0);
+        const px = startX + cDist * (1000 / scaleH);
+        const py = graphBaseY - (elev - graphElevBase) * (1000 / scaleV);
 
         // グラフへの縦線 (破線)
         html += `<line x1="${px}" y1="${graphBaseY}" x2="${px}" y2="${py}" stroke="#d1d5db" stroke-width="0.3" stroke-dasharray="1 1" />`;
         // 表を貫く縦線
         html += `<line x1="${px}" y1="${graphBaseY + 3 + 1}" x2="${px}" y2="${graphBaseY + 3 + numBands * pitch + 1}" stroke="#9ca3af" stroke-width="0.2" />`;
 
-        const ptTxt = r.pt || i.toString();
-        const sDistTxt = i === 0 ? "" : r.hDist.toFixed(2);
-        const cDistTxt = r.cDist.toFixed(2);
-        const gradTxt = i === 0 ? "" : (r.grad > 0 ? "+" : "") + r.grad.toFixed(1) + "%";
-        const elevTxt = r.elev.toFixed(2);
+        const ptTxt = Utils.escapeHTML(r.pt || i.toString());
+        const sDistTxt = i === 0 ? "" : hDist.toFixed(2);
+        const cDistTxt = cDist.toFixed(2);
+        const gradTxt = i === 0 ? "" : (grad > 0 ? "+" : "") + grad.toFixed(1) + "%";
+        const elevTxt = elev.toFixed(2);
 
         const align = "end";
         const offsetX = -1;
@@ -119,21 +142,21 @@ export function drawProfileSVG(drawingData, attrs, svgElement) {
     html += `<line x1="${rx - titleW + 55}" y1="${ry}" x2="${rx - titleW + 55}" y2="${ry + titleH}" stroke="#374151" stroke-width="0.5" />`;
 
     const putT = (txt, cx, cy) => {
-        html += `<text x="${cx}" y="${cy}" font-size="3" fill="#111827" text-anchor="middle" dominant-baseline="central">${txt}</text>`;
+        html += `<text x="${cx}" y="${cy}" font-size="3" fill="#111827" text-anchor="middle" dominant-baseline="central">${Utils.escapeHTML(txt)}</text>`;
     };
-    putT(attrs.year, rx - titleW + 10, ry + 4*tRowH - tRowH/2);
-    putT(attrs.constName, rx - titleW + 37.5, ry + 4*tRowH - tRowH/2);
+    putT(safeAttrs.year, rx - titleW + 10, ry + 4*tRowH - tRowH/2);
+    putT(safeAttrs.constName, rx - titleW + 37.5, ry + 4*tRowH - tRowH/2);
     putT("名称", rx - titleW + 10, ry + 3*tRowH - tRowH/2);
-    putT(attrs.title, rx - titleW + 37.5, ry + 3*tRowH - tRowH/2);
+    putT(safeAttrs.title, rx - titleW + 37.5, ry + 3*tRowH - tRowH/2);
     putT("施工地", rx - titleW + 10, ry + 2*tRowH - tRowH/2);
-    putT(attrs.location, rx - titleW + 37.5, ry + 2*tRowH - tRowH/2);
-    putT(attrs.project, rx - titleW + 37.5, ry + 1*tRowH - tRowH/2);
-    putT(attrs.office, rx - titleW + 37.5, ry + 0*tRowH - tRowH/2);
+    putT(safeAttrs.location, rx - titleW + 37.5, ry + 2*tRowH - tRowH/2);
+    putT(safeAttrs.project, rx - titleW + 37.5, ry + 1*tRowH - tRowH/2);
+    putT(safeAttrs.office, rx - titleW + 37.5, ry + 0*tRowH - tRowH/2);
     
     putT("図面番号", rx - titleW + 55 + 17.5, ry + 4*tRowH - tRowH/2);
-    putT(attrs.drawNo, rx - titleW + 55 + 17.5, ry + 3*tRowH - tRowH/2);
+    putT(safeAttrs.drawNo, rx - titleW + 55 + 17.5, ry + 3*tRowH - tRowH/2);
     putT("縮尺", rx - titleW + 55 + 17.5, ry + 2*tRowH - tRowH/2);
-    putT(attrs.scaleText, rx - titleW + 55 + 17.5, ry + 1*tRowH - tRowH/2);
+    putT(safeAttrs.scaleText, rx - titleW + 55 + 17.5, ry + 1*tRowH - tRowH/2);
 
     svgElement.innerHTML = html;
 }

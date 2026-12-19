@@ -8,6 +8,11 @@ import { Utils } from './utils.js';
 
 const JET4_SIGNATURE = 'Standard Jet DB';
 const ACE_SIGNATURE = 'Standard ACE DB';
+const MAX_MDB_BYTES = 100 * 1024 * 1024;
+const MAX_LVAL_BYTES = 16 * 1024 * 1024;
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+const MAX_ROWS = 200000;
+const MAX_COLS = 512;
 
 /**
  * Jet 4.0 の文字列カラム (UTF-16LE または 0xFF 0xFE 圧縮 Unicode) をデコードする
@@ -54,10 +59,11 @@ function readLvalBytes(buf, pageSize, rawPointer, isJet3 = false) {
     const length = val & 0x3fffffff;
     const flag = (val >>> 30) & 3;
     if (length === 0) return new Uint8Array(0);
+    const targetLen = Math.min(length, buf.length, MAX_LVAL_BYTES);
 
     // Inline LVAL (0x80000000)
     if (flag === 2) {
-        return rawPointer.subarray(12, Math.min(rawPointer.length, 12 + length));
+        return rawPointer.subarray(12, Math.min(rawPointer.length, 12 + targetLen));
     }
 
     let recNum = rawPointer[4];
@@ -68,6 +74,8 @@ function readLvalBytes(buf, pageSize, rawPointer, isJet3 = false) {
     // Single-page LVAL (0x40000000)
     if (flag === 1) {
         if (pageNum <= 0 || (pageNum + 1) * pageSize > buf.length) return new Uint8Array(0);
+        if (recTableOffset + recNum * 2 + 2 > pageSize) return new Uint8Array(0);
+        if (recNum > 0 && recTableOffset + (recNum - 1) * 2 + 2 > pageSize) return new Uint8Array(0);
         const page = buf.subarray(pageNum * pageSize, (pageNum + 1) * pageSize);
         const pView = new DataView(page.buffer, page.byteOffset, page.byteLength);
         const numRecs = pView.getUint16(recTableOffset - 2, true);
@@ -75,17 +83,23 @@ function readLvalBytes(buf, pageSize, rawPointer, isJet3 = false) {
         const rStart = pView.getUint16(recTableOffset + recNum * 2, true) & offsetMask;
         const rEnd = recNum === 0 ? pageSize : (pView.getUint16(recTableOffset + (recNum - 1) * 2, true) & offsetMask);
         if (rStart >= rEnd || rEnd > pageSize) return new Uint8Array(0);
-        return page.subarray(rStart, Math.min(rEnd, rStart + length));
+        return page.subarray(rStart, Math.min(rEnd, rStart + targetLen));
     }
 
     // Multi-page LVAL chain (0x00000000)
     if (flag === 0) {
-        const out = new Uint8Array(length);
+        const chunks = [];
+        const visited = new Set();
         let written = 0;
         let safety = 0;
-        while (pageNum > 0 && written < length && safety < 2000) {
+        while (pageNum > 0 && written < targetLen && safety < 2000) {
             safety++;
+            const visitKey = `${pageNum}:${recNum}`;
+            if (visited.has(visitKey)) break;
+            visited.add(visitKey);
             if ((pageNum + 1) * pageSize > buf.length) break;
+            if (recTableOffset + recNum * 2 + 2 > pageSize) break;
+            if (recNum > 0 && recTableOffset + (recNum - 1) * 2 + 2 > pageSize) break;
             const page = buf.subarray(pageNum * pageSize, (pageNum + 1) * pageSize);
             const pView = new DataView(page.buffer, page.byteOffset, page.byteLength);
             const numRecs = pView.getUint16(recTableOffset - 2, true);
@@ -97,11 +111,19 @@ function readLvalBytes(buf, pageSize, rawPointer, isJet3 = false) {
             recNum = chunk[0];
             pageNum = chunk[1] | (chunk[2] << 8) | (chunk[3] << 16);
             const payload = chunk.subarray(4);
-            const copyLen = Math.min(payload.length, length - written);
-            out.set(payload.subarray(0, copyLen), written);
-            written += copyLen;
+            const copyLen = Math.min(payload.length, targetLen - written);
+            if (copyLen > 0) {
+                chunks.push(payload.subarray(0, copyLen));
+                written += copyLen;
+            }
         }
-        return out.subarray(0, written);
+        const out = new Uint8Array(written);
+        let offset = 0;
+        for (const ch of chunks) {
+            out.set(ch, offset);
+            offset += ch.length;
+        }
+        return out;
     }
 
     return new Uint8Array(0);
@@ -111,7 +133,7 @@ function readLvalBytes(buf, pageSize, rawPointer, isJet3 = false) {
  * Uint8Array の画像バイナリ (GIF / PNG / JPEG / BMP) を Data URL に変換する
  */
 function imageBytesToDataURL(bytes) {
-    if (!bytes || bytes.length < 8) return null;
+    if (!bytes || bytes.length < 8 || bytes.length > MAX_IMAGE_BYTES) return null;
     let mime = null;
     let startOffset = 0;
 
@@ -160,12 +182,15 @@ function imageBytesToDataURL(bytes) {
  */
 function parseTdef(buf, pageNum, pageSize, isJet3 = false) {
     const chunks = [];
+    const visitedPages = new Set();
     let totalLen = 0;
     let curPage = pageNum;
     let safety = 0;
 
-    while (curPage !== 0 && safety < 64) {
+    while (curPage > 0 && safety < 64) {
         safety++;
+        if (visitedPages.has(curPage)) break;
+        visitedPages.add(curPage);
         if ((curPage + 1) * pageSize > buf.length) break;
         const page = buf.subarray(curPage * pageSize, (curPage + 1) * pageSize);
         if (page[0] !== 0x02) break;
@@ -178,6 +203,8 @@ function parseTdef(buf, pageNum, pageSize, isJet3 = false) {
     }
 
     if (chunks.length === 0) return null;
+    const minHeaderLen = isJet3 ? 43 : 63;
+    if (totalLen < minHeaderLen) return null;
     const tdefBytes = new Uint8Array(totalLen);
     let offset = 0;
     for (const c of chunks) {
@@ -192,9 +219,11 @@ function parseTdef(buf, pageNum, pageSize, isJet3 = false) {
         const tableType = tdefBytes[20];
         const maxCols = view.getUint16(21, true);
         const numVarCols = view.getUint16(23, true);
-        const numCols = view.getUint16(25, true);
+        const rawNumCols = view.getUint16(25, true);
+        const numCols = Math.min(rawNumCols, MAX_COLS);
         const numRealIdx = view.getUint32(31, true);
         let pos = 43 + numRealIdx * 8;
+        if (pos < 43 || pos > tdefBytes.length) return null;
         const cols = [];
         for (let c = 0; c < numCols; c++) {
             if (pos + 18 > tdefBytes.length) break;
@@ -222,6 +251,7 @@ function parseTdef(buf, pageNum, pageSize, isJet3 = false) {
             if (pos >= tdefBytes.length) break;
             const nameLen = tdefBytes[pos];
             pos += 1;
+            if (pos + nameLen > tdefBytes.length) break;
             cols[c].name = decodeJetString(tdefBytes.subarray(pos, pos + nameLen), true);
             pos += nameLen;
         }
@@ -233,10 +263,12 @@ function parseTdef(buf, pageNum, pageSize, isJet3 = false) {
     const tableType = tdefBytes[40];
     const maxCols = view.getUint16(41, true);
     const numVarCols = view.getUint16(43, true);
-    const numCols = view.getUint16(45, true);
+    const rawNumCols = view.getUint16(45, true);
+    const numCols = Math.min(rawNumCols, MAX_COLS);
     const numRealIdx = view.getUint32(51, true);
 
     let pos = 63 + numRealIdx * 12;
+    if (pos < 63 || pos > tdefBytes.length) return null;
     const cols = [];
     for (let c = 0; c < numCols; c++) {
         if (pos + 25 > tdefBytes.length) break;
@@ -265,6 +297,7 @@ function parseTdef(buf, pageNum, pageSize, isJet3 = false) {
         if (pos + 2 > tdefBytes.length) break;
         const nameLen = view.getUint16(pos, true);
         pos += 2;
+        if (pos + nameLen > tdefBytes.length) break;
         cols[c].name = decodeJetString(tdefBytes.subarray(pos, pos + nameLen), false);
         pos += nameLen;
     }
@@ -291,7 +324,10 @@ function readTableRows(buf, tdef, pageSize, isJet3 = false) {
         if (owner !== tdef.page) continue;
 
         const numRecs = pView.getUint16(recTableOffset - 2, true);
-        for (let r = 0; r < numRecs; r++) {
+        const maxRecs = Math.floor((pageSize - recTableOffset) / 2);
+        const safeNumRecs = Math.min(numRecs, maxRecs);
+        for (let r = 0; r < safeNumRecs; r++) {
+            if (rows.length >= MAX_ROWS) return rows;
             const recOff = pView.getUint16(recTableOffset + r * 2, true);
             // 0x8000 = deleted record, 0x4000 = overflow pointer record
             if ((recOff & 0x8000) !== 0 || (recOff & 0x4000) !== 0) continue;
@@ -315,14 +351,14 @@ function readTableRows(buf, tdef, pageSize, isJet3 = false) {
             if (tdef.numVarCols > 0) {
                 if (isJet3) {
                     if (varEnd >= 1) {
-                        numVar = rec[varEnd - 1];
+                        numVar = Math.min(rec[varEnd - 1], varEnd);
                         const numJumps = Math.floor((rec.length - nullMaskLen - 1) / 256);
                         let jumpIdx = 0;
                         let hiByte = 0;
                         for (let v = 0; v <= numVar; v++) {
                             const offPos = varEnd - 2 - numJumps - v;
-                            if (offPos >= headerFixedStart) {
-                                if (jumpIdx < numJumps && rec[varEnd - 2 - jumpIdx] === v) {
+                            if (offPos >= headerFixedStart && offPos < rec.length) {
+                                if (jumpIdx < numJumps && varEnd - 2 - jumpIdx >= 0 && rec[varEnd - 2 - jumpIdx] === v) {
                                     hiByte += 0x100;
                                     jumpIdx++;
                                 }
@@ -331,17 +367,17 @@ function readTableRows(buf, tdef, pageSize, isJet3 = false) {
                         }
                     }
                 } else if (varEnd >= 2) {
-                    numVar = rView.getUint16(varEnd - 2, true);
+                    numVar = Math.min(rView.getUint16(varEnd - 2, true), Math.floor(varEnd / 2));
                     for (let v = 0; v <= numVar; v++) {
                         const offPos = varEnd - 4 - v * 2;
-                        if (offPos >= headerFixedStart) {
+                        if (offPos >= headerFixedStart && offPos + 2 <= rec.length) {
                             varOffsets.push(rView.getUint16(offPos, true));
                         }
                     }
                 }
             }
 
-            const rowObj = {};
+            const rowObj = Object.create(null);
             for (const c of tdef.cols) {
                 const cid = c.colNum;
                 let isNotNull = false;
@@ -586,6 +622,9 @@ function extractLatLonFromKasho(kasho) {
  */
 export function parseCompassMdb(buffer, sourceFileName = 'database.mdb') {
     const buf = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
+    if (buf.length > MAX_MDB_BYTES) {
+        throw new Error('MDBファイルサイズが大きすぎます（上限100MB）。');
+    }
     if (buf.length < 4096) {
         throw new Error('ファイルサイズが小さすぎるため、有効なMDBファイルではありません。');
     }
@@ -680,8 +719,9 @@ export function parseCompassMdb(buffer, sourceFileName = 'database.mdb') {
         const previewImage = imageBytesToDataURL(kasho['イメージ']);
         const kashoName = String(kasho['箇所名'] ?? '').trim() || `箇所ID ${kid}`;
         const areaVal = kasho['面積'] != null ? Number(kasho['面積']) : null;
-        const areaDigits = kasho['面積桁数'] != null ? Number(kasho['面積桁数']) : 2;
-        const areaText = areaVal != null && !isNaN(areaVal) ? `${areaVal.toFixed(Math.max(0, areaDigits))} ha` : '';
+        const rawAreaDigits = kasho['面積桁数'] != null ? Number(kasho['面積桁数']) : 2;
+        const areaDigits = Number.isFinite(rawAreaDigits) ? Math.min(10, Math.max(0, Math.trunc(rawAreaDigits))) : 2;
+        const areaText = areaVal != null && Number.isFinite(areaVal) ? `${areaVal.toFixed(areaDigits)} ha` : '';
 
         items.push({
             name: kashoName,
@@ -900,27 +940,31 @@ function encodeJet4Row(tdef, rowObj, rawLvalPtrBytes = null) {
 
     for (const c of tdef.cols) {
         const val = rowObj[c.name];
+        const byteIdx = c.colNum >> 3;
+        if (byteIdx >= nullLen) continue;
         if (c.type === 1) {
-            if (val) nullMask[c.colNum >> 3] |= 1 << (c.colNum & 7);
+            if (val) nullMask[byteIdx] |= 1 << (c.colNum & 7);
             continue;
         }
         if (val === null || val === undefined) continue;
-        nullMask[c.colNum >> 3] |= 1 << (c.colNum & 7);
+        nullMask[byteIdx] |= 1 << (c.colNum & 7);
 
         if (c.isFixed) {
+            if (c.fixedOffset + c.len > fixedLen) continue;
             if (c.type === 2) fixedView.setInt8(c.fixedOffset, Number(val) || 0);
             else if (c.type === 3) fixedView.setInt16(c.fixedOffset, Number(val) || 0, true);
             else if (c.type === 4) fixedView.setInt32(c.fixedOffset, Number(val) || 0, true);
             else if (c.type === 6) fixedView.setFloat32(c.fixedOffset, Number(val) || 0, true);
             else if (c.type === 7 || c.type === 8) fixedView.setFloat64(c.fixedOffset, Number(val) || 0, true);
         } else {
+            if (c.varColNum >= varCount) continue;
             if (c.type === 10 || c.type === 12) {
                 varChunks[c.varColNum] = encodeUtf16LE(val, c.len);
             } else if (c.type === 11) {
                 if (rawLvalPtrBytes && rawLvalPtrBytes.length > 0) {
                     varChunks[c.varColNum] = rawLvalPtrBytes;
                 } else {
-                    nullMask[c.colNum >> 3] &= ~(1 << (c.colNum & 7));
+                    nullMask[byteIdx] &= ~(1 << (c.colNum & 7));
                 }
             }
         }
@@ -957,6 +1001,9 @@ function encodeJet4Row(tdef, rowObj, rawLvalPtrBytes = null) {
  * TDEF ページのインデックス・使用マップポインタを取得する
  */
 function getJet4TdefPointers(buf, pageNum) {
+    if (pageNum < 0 || (pageNum + 1) * 4096 > buf.length) {
+        throw new Error('不正なTDEFページ番号です。');
+    }
     const off = pageNum * 4096;
     const dv = new DataView(buf.buffer, buf.byteOffset + off, 4096);
     const numRows = dv.getUint32(16, true);
@@ -968,15 +1015,24 @@ function getJet4TdefPointers(buf, pageNum) {
     const freePageMapPtr = dv.getUint32(59, true);
 
     let pos = 63 + numRealIdx * 12 + numCols * 25;
+    if (pos < 63 || pos > 4096) throw new Error('TDEF定義が破損しています。');
     for (let i = 0; i < numCols; i++) {
+        if (pos + 2 > 4096) throw new Error('TDEFカラム名が破損しています。');
         pos += 2 + dv.getUint16(pos, true);
     }
     const realIdxPos = pos;
+    if (realIdxPos < 0 || realIdxPos + 42 > 4096) {
+        throw new Error('TDEFインデックス定義が破損しています。');
+    }
     const idxMapPtr = dv.getUint32(realIdxPos + 34, true);
     const idxRootPage = dv.getUint32(realIdxPos + 38, true);
 
     pos += numRealIdx * 52 + numIdx * 28;
+    if (pos < realIdxPos || pos > 4096) {
+        return { pageNum, numRows, autonum, rowPageMapPtr, freePageMapPtr, realIdxPos, idxMapPtr, idxRootPage, lvalUsedMapPtr: 0, lvalFreeMapPtr: 0 };
+    }
     for (let i = 0; i < numIdx; i++) {
+        if (pos + 2 > 4096) break;
         pos += 2 + dv.getUint16(pos, true);
     }
     let lvalUsedMapPtr = 0;
@@ -984,6 +1040,7 @@ function getJet4TdefPointers(buf, pageNum) {
     while (pos + 2 <= 4096) {
         const colId = dv.getUint16(pos, true);
         if (colId === 0xffff) break;
+        if (pos + 10 > 4096) break;
         lvalUsedMapPtr = dv.getUint32(pos + 2, true);
         lvalFreeMapPtr = dv.getUint32(pos + 6, true);
         pos += 10;
@@ -1010,12 +1067,15 @@ function getUsageMapRecordSlice(buf, mapPtr) {
     const slot = mapPtr & 0xff;
     const page = mapPtr >>> 8;
     const pOff = page * 4096;
-    if (pOff + 4096 > buf.length) return null;
+    if (page < 0 || pOff + 4096 > buf.length) return null;
+    if (14 + slot * 2 + 2 > 4096) return null;
+    if (slot > 0 && 14 + (slot - 1) * 2 + 2 > 4096) return null;
     const dv = new DataView(buf.buffer, buf.byteOffset + pOff, 4096);
     const rCount = dv.getUint16(12, true);
     if (slot >= rCount) return null;
     const rOff = dv.getUint16(14 + slot * 2, true) & 0x0fff;
     const rEnd = slot === 0 ? 4096 : dv.getUint16(14 + (slot - 1) * 2, true) & 0x0fff;
+    if (rOff >= rEnd || rEnd > 4096) return null;
     return buf.subarray(pOff + rOff, pOff + rEnd);
 }
 
@@ -1131,6 +1191,9 @@ function buildJet4IndexNodePage(tdefPage, leafMetas) {
  */
 export function saveRecordToCompassMdb(mdbBuffer, options) {
     const srcBuf = mdbBuffer instanceof Uint8Array ? mdbBuffer : new Uint8Array(mdbBuffer);
+    if (srcBuf.length > MAX_MDB_BYTES) {
+        throw new Error('MDBファイルサイズが大きすぎます（上限100MB）。');
+    }
     if (srcBuf.length < 4096) {
         throw new Error('有効なMDBファイルではありません。');
     }
@@ -1320,7 +1383,7 @@ export function saveRecordToCompassMdb(mdbBuffer, options) {
     for (const a of attributes) {
         const key = (a.name || '').trim();
         const val = (a.value ?? '').toString().trim();
-        const colName = labelToCol[key];
+        const colName = Object.prototype.hasOwnProperty.call(labelToCol, key) ? labelToCol[key] : null;
         if (colName) {
             kashoRecord[colName] = val !== '' ? val : null;
         }
@@ -1330,7 +1393,9 @@ export function saveRecordToCompassMdb(mdbBuffer, options) {
         kashoRecord['西暦'] = parseSeirekiFromNendo(kashoRecord['年度']);
     }
 
-    const areaRounded = Number(Number(totalAreaHa || 0).toFixed(kashoRecord['面積桁数'] || 2));
+    const rawAreaDigits = Number(kashoRecord['面積桁数']);
+    const safeAreaDigits = Number.isFinite(rawAreaDigits) ? Math.min(10, Math.max(0, Math.trunc(rawAreaDigits))) : 2;
+    const areaRounded = Number(Number(totalAreaHa || 0).toFixed(safeAreaDigits));
     kashoRecord['面積'] = areaRounded;
     kashoRecord['トラバース種別'] = Boolean(compassAdjustmentChecked);
 
@@ -1514,7 +1579,9 @@ export function saveRecordToCompassMdb(mdbBuffer, options) {
 
         for (let i = 0; i < rows.length; i++) {
             const recBytes = encodeJet4Row(tdef, rows[i], lvalPtrs ? lvalPtrs[i] : null);
-            const needed = recBytes.length + 2; // +2 for offset entry in header
+            if (recBytes.length > pageSize - 16) {
+                throw new Error('1レコードのサイズがページ上限を超えています。');
+            }
             const headerLenIfAdded = 14 + (curOffsets.length + 1) * 2;
             if (curPage < 0 || curWriteEnd - recBytes.length < headerLenIfAdded) {
                 flushDataPage();

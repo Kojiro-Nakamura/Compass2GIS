@@ -1,12 +1,13 @@
 import { Utils, CONSTANTS } from "./utils.js";
 import { buildShapefileLayerFiles, buildZipArchive } from "./shapefile.js";
+import { parseCompassMdb, saveRecordToCompassMdb, encodeRgbaToGif89a } from "./mdbReader.js";
 
 export const exportUtils = {
     exportGeoJSON(fileName) {
         const lat0 = parseFloat(this.els.inputLat.value), lon0 = parseFloat(this.els.inputLon.value);
         if (isNaN(lat0) || isNaN(lon0)) return this.showToast("基準点(B.P.)の緯度・経度を正しく入力してください。");
-        const lonDPM = CONSTANTS.LAT_DEG_PER_METER / Math.cos(Utils.deg2rad(lat0)), features = [], customProps = {};
-        this.state.attributes.forEach(a => { if (a.name) customProps[a.name] = a.value; });
+        const lonDPM = CONSTANTS.LAT_DEG_PER_METER / Utils.safeCosLat(lat0), features = [], customProps = Object.create(null);
+        this.state.attributes.forEach(a => { if (a.name && !Utils.isForbiddenKey(a.name)) customProps[a.name] = a.value; });
         const fp = this._getFirstPointName();
         
         features.push({ type: "Feature", properties: { "測点名": fp, "緯度": parseFloat(lat0.toFixed(6)), "経度": parseFloat(lon0.toFixed(6)), ...customProps }, geometry: { type: "Point", coordinates: [lon0, lat0] } });
@@ -29,15 +30,15 @@ export const exportUtils = {
             this.state.annotations.lines.forEach(l => features.push({ type: "Feature", properties: { "タイプ": "連続線", "回転角度": parseFloat(((l.rotation || 0) * 180 / Math.PI).toFixed(2)), ...customProps }, geometry: { type: "LineString", coordinates: l.points.map(pt => [lon0 + pt.x * lonDPM, lat0 + pt.y * CONSTANTS.LAT_DEG_PER_METER]) } }));
         }
 
-        if (!fileName) fileName = '令和8年度_育成複層林整備_山田太郎_No.10';
-        if (!fileName.endsWith('.geojson')) fileName += '.geojson';
-        this._downloadFile("data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify({ type: "FeatureCollection", features }, null, 2)), fileName);
+        const safeBase = Utils.sanitizeFileName((fileName || '').replace(/\.geojson$/i, ''), '令和8年度_育成複層林整備_山田太郎_No.10');
+        const safeFileName = `${safeBase}.geojson`;
+        this._downloadFile("data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify({ type: "FeatureCollection", features }, null, 2)), safeFileName);
     },
 
     exportShapefile(fileName, encoding = 'SJIS') {
         const lat0 = parseFloat(this.els.inputLat.value), lon0 = parseFloat(this.els.inputLon.value);
         if (isNaN(lat0) || isNaN(lon0)) return this.showToast("基準点(B.P.)の緯度・経度を正しく入力してください。");
-        const lonDPM = CONSTANTS.LAT_DEG_PER_METER / Math.cos(Utils.deg2rad(lat0));
+        const lonDPM = CONSTANTS.LAT_DEG_PER_METER / Utils.safeCosLat(lat0);
 
         const customFieldDefs = [];
         const customValues = {};
@@ -50,7 +51,7 @@ export const exportUtils = {
             }
         });
 
-        let baseName = (fileName || '令和8年度_育成複層林整備_山田太郎_No.10').replace(/\.(zip|shp)$/i, '');
+        let baseName = Utils.sanitizeFileName((fileName || '令和8年度_育成複層林整備_山田太郎_No.10').replace(/\.(zip|shp)$/i, ''), 'compass_survey_data');
         const zipFiles = [];
 
         // 1. ポリゴンレイヤ (_polygon)
@@ -214,16 +215,30 @@ export const exportUtils = {
         const origMag = this.els.chkMagDeclination.checked; this.els.chkMagDeclination.checked = false;
         this.calculateCoordinates(); this.findClosedAreas();
 
-        const lat = parseFloat(this.els.inputLat.value) || 0, lon = parseFloat(this.els.inputLon.value) || 0, dec = this.els.inputDeclination.value, conf = CONSTANTS.PAPER_CONFIGS[`${pSize}_${ori}`];
+        pSize = ['A4', 'A3', 'A2', 'A1', 'A0'].includes(pSize) ? pSize : 'A4';
+        ori = (ori === 'portrait' || ori === 'landscape') ? ori : 'landscape';
+        const sOptNum = Number(sOpt);
+        sOpt = (sOpt === 'auto' || (String(sOpt).trim() !== '' && Number.isFinite(sOptNum) && sOptNum > 0)) ? String(sOpt).trim() : 'auto';
+        split = Math.trunc(Utils.sanitizeFiniteNumber(parseInt(split, 10), 50, 0, 1000));
+
+        const lat = Utils.sanitizeFiniteNumber(parseFloat(this.els.inputLat.value), 0, -85, 85);
+        const lon = Utils.sanitizeFiniteNumber(parseFloat(this.els.inputLon.value), 0, -180, 180);
+        const dec = Utils.sanitizeFiniteNumber(parseFloat(this.els.inputDeclination.value), 0, -180, 180);
+        const conf = CONSTANTS.PAPER_CONFIGS[`${pSize}_${ori}`];
         const resTable = this._buildExportHTMLResultsTable(split), { expScale, expOffsetX, expOffsetY, displayScaleText } = this._calcExportScaleOptions(conf, sOpt);
         const attrTable = this._buildExportHTMLAttrTable(displayScaleText, lat, lon, dec), areaTable = this._buildExportHTMLAreaTable();
         
         const showMapBg = this.isMapMode;
         
-        let currentTileUrl = 'https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png';
+        const ALLOWED_TILE_URLS = [
+            'https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png',
+            'https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg',
+            'https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png'
+        ];
+        let currentTileUrl = ALLOWED_TILE_URLS[2];
         if (this.map) {
             this.map.eachLayer(layer => {
-                if (layer instanceof L.TileLayer) {
+                if (layer instanceof L.TileLayer && ALLOWED_TILE_URLS.includes(layer._url)) {
                     currentTileUrl = layer._url;
                 }
             });
@@ -234,25 +249,24 @@ export const exportUtils = {
         const compSVG = this._generateCompassSVGDataURL(conf, dec);
         const labelsHTML = this._generateDraggableLabelsHTML(expScale, expOffsetX, expOffsetY, expRes.pxPerMm, expRes.x, expRes.y);
         
-        // 地図ビュー用の緯度経度境界を計算
         // 地図ビュー用の緯度経度境界を計算 (printMapBg が用紙全体と同じサイズになるため)
         const ixLeft = -expOffsetX / expScale;
         const iyTop = expOffsetY / expScale;
         const ixRight = (conf.expW - expOffsetX) / expScale;
         const iyBottom = (expOffsetY - conf.expH) / expScale;
 
-        const lonDegPerMeter = CONSTANTS.LAT_DEG_PER_METER / Math.cos(Utils.deg2rad(lat));
-        const latTop = lat + iyTop * CONSTANTS.LAT_DEG_PER_METER;
-        const lonLeft = lon + ixLeft * lonDegPerMeter;
-        const latBottom = lat + iyBottom * CONSTANTS.LAT_DEG_PER_METER;
-        const lonRight = lon + ixRight * lonDegPerMeter;
+        const lonDegPerMeter = CONSTANTS.LAT_DEG_PER_METER / Utils.safeCosLat(lat);
+        const latTop = Utils.sanitizeFiniteNumber(lat + iyTop * CONSTANTS.LAT_DEG_PER_METER, lat, -85, 85);
+        const lonLeft = Utils.sanitizeFiniteNumber(lon + ixLeft * lonDegPerMeter, lon, -180, 180);
+        const latBottom = Utils.sanitizeFiniteNumber(lat + iyBottom * CONSTANTS.LAT_DEG_PER_METER, lat, -85, 85);
+        const lonRight = Utils.sanitizeFiniteNumber(lon + ixRight * lonDegPerMeter, lon, -180, 180);
         
-        let outFileName = fileName || 'compass_survey_data';
-        if (!outFileName.endsWith('.html')) outFileName += '.html';
+        const safeBaseFileName = Utils.sanitizeFileName(String(fileName || 'compass_survey_data').replace(/\.html$/i, ''), 'compass_survey_data');
+        const outFileName = `${safeBaseFileName}.html`;
+        const outDxfFileName = `${safeBaseFileName}.dxf`;
 
-        const htmlContent = `<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"><title>平面図 (${pSize} ${ori})</title>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"><\/script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/encoding-japanese/2.0.0/encoding.min.js"><\/script>
+        const htmlContent = `<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self' blob: data:; script-src 'unsafe-inline' https://unpkg.com; style-src 'unsafe-inline' https://unpkg.com; img-src 'self' data: blob: https://cyberjapandata.gsi.go.jp https://*.tile.openstreetmap.org; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none';"><title>平面図 (${Utils.escapeHTML(pSize)} ${Utils.escapeHTML(ori)})</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous" referrerpolicy="no-referrer"/><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous" referrerpolicy="no-referrer"><\/script>
 <style>
 @page { size: ${pSize} ${ori}; margin: 0; }
 body { font-family: 'IBM Plex Sans', 'Noto Sans JP', sans-serif; font-size: 10pt; background: #E8EEEC; margin:0; padding-top: 60px; }
@@ -339,10 +353,10 @@ table { border-collapse: collapse; border: 1px solid #000; } th, td { border: 1p
         </div>
     </div>
     <div style="white-space: nowrap;">
-        <button class="btn" onclick="window.print()">印刷</button>
+        <button class="btn" id="btnPrintPreview">印刷</button>
         <button class="btn btn-dxf" id="btnSaveDXF">DXF保存</button>
         <button class="btn btn-save" id="btnSaveHTML">HTML保存</button>
-        <button class="btn btn-close" onclick="window.close()">閉じる</button>
+        <button class="btn btn-close" id="btnClosePreview">閉じる</button>
     </div>
 </div>
 <div class="page-wrapper">
@@ -362,11 +376,13 @@ table { border-collapse: collapse; border: 1px solid #000; } th, td { border: 1p
             ${compSVG.svgString}
         </div>
         <div class="attr-table-wrapper draggable"><table>${attrTable}</table></div>${resTable}${areaTable}
-        ${this.els.closureInfo.innerText ? `<div class="closure-info draggable" style="bottom:15mm; left:15mm; padding:5px; font-size:9pt;">閉合状況: ${this.els.closureInfo.innerText}</div>` : ''}
+        ${this.els.closureInfo.textContent ? `<div class="closure-info draggable" style="bottom:15mm; left:15mm; padding:5px; font-size:9pt;">閉合状況: ${Utils.escapeHTML(this.els.closureInfo.textContent)}</div>` : ''}
     </div>
 </div>
 <script>
 window.onerror = function(m, u, l) { alert('Error: ' + m + '\\nLine: ' + l); };
+document.getElementById('btnPrintPreview').addEventListener('click', () => window.print());
+document.getElementById('btnClosePreview').addEventListener('click', () => window.close());
 setTimeout(() => { try {
     document.querySelectorAll('.result-table-wrapper, .area-table-wrapper, .attr-table-wrapper').forEach(w => {
         const p = w.parentElement, s = Math.min((p.clientHeight*0.85)/w.offsetHeight, (p.clientWidth*0.85)/w.offsetWidth);
@@ -572,11 +588,11 @@ setTimeout(() => { try {
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = '${outFileName}';
+        a.download = ${Utils.safeJsonForScript(outFileName)};
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
-        URL.revokeObjectURL(url);
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
     });
 
     let isResizing = false;
@@ -641,7 +657,7 @@ setTimeout(() => { try {
     }
     mapBg.invalidateSize();
     L.tileLayer(tileUrl, { maxNativeZoom: 18, maxZoom: 24 }).addTo(mapBg);
-    const bounds = L.latLngBounds([${latBottom}, ${lonLeft}], [${latTop}, ${lonRight}]);
+    const bounds = L.latLngBounds([${Number(latBottom).toFixed(8)}, ${Number(lonLeft).toFixed(8)}], [${Number(latTop).toFixed(8)}, ${Number(lonRight).toFixed(8)}]);
     mapBg.fitBounds(bounds);
         } else {
     if (mapBg) {
@@ -668,7 +684,7 @@ setTimeout(() => { try {
     const newOri = document.getElementById('plOrientation').value;
     const newSOpt = document.getElementById('plScale').value;
     const newSplit = parseInt(document.getElementById('plTableSplit').value, 10) || 50;
-    window.opener.app.showHTMLPreview(${JSON.stringify(fileName)}, newPSize, newOri, newSOpt, newSplit, window);
+    window.opener.app.showHTMLPreview(${Utils.safeJsonForScript(safeBaseFileName)}, newPSize, newOri, newSOpt, newSplit, window);
         } else {
     alert('元の画面が閉じられているか、アクセスできないため設定を反映できません。');
         }
@@ -679,11 +695,62 @@ setTimeout(() => { try {
     document.getElementById('plScale').addEventListener('change', applyPreviewSettings);
     document.getElementById('plTableSplit').addEventListener('change', applyPreviewSettings);
 
+    function safeDxfNum(v, d = 3) {
+        const n = Number(v);
+        return (Number.isFinite(n) ? n : 0).toFixed(d);
+    }
 
+    function encodeSjis(str) {
+        const s = String(str ?? '');
+        const decoder = new TextDecoder('shift-jis');
+        const map = new Map();
+        const pairs = [];
+        const coords = [];
+        for (let b1 = 0x81; b1 <= 0xfc; b1++) {
+            if (b1 > 0x9f && b1 < 0xe0) continue;
+            for (let b2 = 0x40; b2 <= 0xfc; b2++) {
+                if (b2 === 0x7f) continue;
+                pairs.push(b1, b2, 0x0a);
+                coords.push([b1, b2]);
+            }
+        }
+        const decoded = decoder.decode(new Uint8Array(pairs)).split('\\n');
+        for (let i = 0; i < coords.length; i++) {
+            const ch = decoded[i];
+            if (ch && ch.length === 1 && ch !== '\\uFFFD') {
+                const cp = ch.codePointAt(0);
+                if (!map.has(cp)) map.set(cp, coords[i]);
+            }
+        }
+        const aliases = [
+            [0xff5e, [0x81, 0x60]], [0x301c, [0x81, 0x60]],
+            [0x2212, [0x81, 0x7c]], [0xff0d, [0x81, 0x7c]],
+            [0x2014, [0x81, 0x5c]], [0x2015, [0x81, 0x5c]],
+            [0x2225, [0x81, 0x61]], [0x2016, [0x81, 0x61]],
+            [0xffe0, [0x81, 0x91]], [0xffe1, [0x81, 0x92]],
+            [0xffe2, [0x81, 0xca]], [0xffe4, [0x81, 0x50]]
+        ];
+        for (const [cp, bytes] of aliases) {
+            if (!map.has(cp)) map.set(cp, bytes);
+        }
+        const out = [];
+        for (const ch of s) {
+            const cp = ch.codePointAt(0);
+            if (cp < 0x80) out.push(cp);
+            else if (cp >= 0xff61 && cp <= 0xff9f) out.push(cp - 0xff61 + 0xa1);
+            else if (map.has(cp)) {
+                const p = map.get(cp);
+                out.push(p[0], p[1]);
+            } else {
+                out.push(0x3f);
+            }
+        }
+        return new Uint8Array(out);
+    }
 
     class SimpleDxfWriter {
         constructor(w = 297, h = 210) {
-    this.header = ['0', 'SECTION', '2', 'HEADER', '9', '$ACADVER', '1', 'AC1009', '9', '$DWGCODEPAGE', '3', 'ANSI_932', '9', '$LIMMIN', '10', '0.0', '20', '0.0', '9', '$LIMMAX', '10', w.toFixed(2), '20', h.toFixed(2), '9', '$EXTMIN', '10', '0.0', '20', '0.0', '9', '$EXTMAX', '10', w.toFixed(2), '20', h.toFixed(2), '0', 'ENDSEC'];
+    this.header = ['0', 'SECTION', '2', 'HEADER', '9', '$ACADVER', '1', 'AC1009', '9', '$DWGCODEPAGE', '3', 'ANSI_932', '9', '$LIMMIN', '10', '0.0', '20', '0.0', '9', '$LIMMAX', '10', safeDxfNum(w, 2), '20', safeDxfNum(h, 2), '9', '$EXTMIN', '10', '0.0', '20', '0.0', '9', '$EXTMAX', '10', safeDxfNum(w, 2), '20', safeDxfNum(h, 2), '0', 'ENDSEC'];
     this.blocks = ['0', 'SECTION', '2', 'BLOCKS'];
     this.entities = ['0', 'SECTION', '2', 'ENTITIES'];
     this.currentSection = this.entities;
@@ -705,7 +772,7 @@ setTimeout(() => { try {
     this.inBlock = false;
         }
         addLine(x1, y1, x2, y2, color=256) {
-    this.currentSection.push('0', 'LINE', '8', '0', '62', color, '10', x1.toFixed(3), '20', y1.toFixed(3), '11', x2.toFixed(3), '21', y2.toFixed(3));
+    this.currentSection.push('0', 'LINE', '8', '0', '62', safeDxfNum(color, 0), '10', safeDxfNum(x1, 3), '20', safeDxfNum(y1, 3), '11', safeDxfNum(x2, 3), '21', safeDxfNum(y2, 3));
         }
         addPolyline(pts, closed, color=256) {
     if (pts.length < 2) return;
@@ -717,15 +784,16 @@ setTimeout(() => { try {
     }
         }
         addText(text, x, y, height, color=256, align='L', angle=0) {
-    this.currentSection.push('0', 'TEXT', '8', '0', '62', color, '10', x.toFixed(3), '20', y.toFixed(3), '40', height.toFixed(3), '50', angle.toFixed(3), '1', text);
+    const safeText = String(text ?? '').replace(/[\\r\\n\\0]+/g, ' ');
+    this.currentSection.push('0', 'TEXT', '8', '0', '62', safeDxfNum(color, 0), '10', safeDxfNum(x, 3), '20', safeDxfNum(y, 3), '40', safeDxfNum(height, 3), '50', safeDxfNum(angle, 3), '1', safeText);
     if (align === 'C') {
-        this.currentSection.push('72', '1', '11', x.toFixed(3), '21', y.toFixed(3));
+        this.currentSection.push('72', '1', '11', safeDxfNum(x, 3), '21', safeDxfNum(y, 3));
     } else if (align === 'R') {
-        this.currentSection.push('72', '2', '11', x.toFixed(3), '21', y.toFixed(3));
+        this.currentSection.push('72', '2', '11', safeDxfNum(x, 3), '21', safeDxfNum(y, 3));
     }
         }
         addCircle(x, y, radius, color=256) {
-    this.currentSection.push('0', 'CIRCLE', '8', '0', '62', color, '10', x.toFixed(3), '20', y.toFixed(3), '40', radius.toFixed(3));
+    this.currentSection.push('0', 'CIRCLE', '8', '0', '62', safeDxfNum(color, 0), '10', safeDxfNum(x, 3), '20', safeDxfNum(y, 3), '40', safeDxfNum(radius, 3));
         }
         toString() { 
     this.blocks.push('0', 'ENDSEC');
@@ -759,7 +827,7 @@ setTimeout(() => { try {
     
     const style = window.getComputedStyle(el);
     let text = textContent.replace(/<br\\s*\\/?>/gi, String.fromCharCode(10)).replace(/<[^>]+>/g, "");
-    text = text.replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+    text = text.replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
     const scale = draggable ? parseFloat(draggable.getAttribute('data-scale')) || 1 : 1;
     const fontSizePx = parseFloat(style.fontSize) || 12;
     const hMm = (fontSizePx * scale) * pxToMm;
@@ -915,18 +983,19 @@ setTimeout(() => { try {
 
         const dxfStr = dxf.toString();
         let blob;
-        if (window.Encoding) {
-    const sjisArray = Encoding.convert(Encoding.stringToCode(dxfStr), { to: 'SJIS', from: 'UNICODE' });
-    blob = new Blob([new Uint8Array(sjisArray)], { type: 'application/dxf' });
-        } else {
+        try {
+    blob = new Blob([encodeSjis(dxfStr)], { type: 'application/dxf' });
+        } catch (err) {
     blob = new Blob([dxfStr], { type: 'application/dxf;charset=utf-8;' });
         }
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = '${outFileName}'.replace('.html', '.dxf');
+        a.download = ${Utils.safeJsonForScript(outDxfFileName)};
+        document.body.appendChild(a);
         a.click();
-        URL.revokeObjectURL(url);
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
     });
     } catch(e) { alert('Try Error: ' + e.message); }
 }, 100);
@@ -939,6 +1008,7 @@ setTimeout(() => { try {
         } else {
             window.open(url, '_blank');
         }
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
 
         this.els.chkMagDeclination.checked = origMag; this.updateDrawing(false);
     },
@@ -948,7 +1018,7 @@ setTimeout(() => { try {
         data.forEach((r, i) => {
             const pt = this.state.points.find(p => p.fromName === r[0] && p.toName === r[1]);
             const hd = pt ? pt.input.hd : 0; tHD += hd; tSD += parseFloat(r[4]||0);
-            curHtml += `<tr><td style="text-align:center;">${r[0]} - ${r[1]}</td><td style="text-align:right;">${r[2]}</td><td style="text-align:right;">${r[3]}</td><td style="text-align:right;">${(parseFloat(r[4]||0)).toFixed(2)}</td><td style="text-align:right;">${hd ? hd.toFixed(2) : ''}</td></tr>`;
+            curHtml += `<tr><td style="text-align:center;">${Utils.escapeHTML(r[0])} - ${Utils.escapeHTML(r[1])}</td><td style="text-align:right;">${Utils.escapeHTML(r[2])}</td><td style="text-align:right;">${Utils.escapeHTML(r[3])}</td><td style="text-align:right;">${(parseFloat(r[4]||0)).toFixed(2)}</td><td style="text-align:right;">${hd ? hd.toFixed(2) : ''}</td></tr>`;
             if ((splitRows > 0 && (i + 1) % splitRows === 0) || i === data.length - 1) {
                 if (i === data.length - 1) curHtml += `<tr style="border-top:2px solid #000;"><td colspan="3" style="text-align:center;">合 計</td><td style="text-align:right;">${tSD.toFixed(2)}</td><td style="text-align:right;">${tHD.toFixed(2)}</td></tr>`;
                 html += `<table style="width:85mm; font-size:8pt; border-collapse:collapse; margin-left:10px;"><thead><tr><th>測 点</th><th>方位角</th><th>高低角</th><th>斜距離</th><th>水平距離</th></tr></thead><tbody>${curHtml}</tbody></table>`; curHtml = '';
@@ -958,8 +1028,8 @@ setTimeout(() => { try {
     },
 
     _buildExportHTMLAttrTable(scTxt, lat, lon, dec) {
-        let html = this.state.attributes.map(a => `<tr><th style="text-align:left;white-space:nowrap;">${a.name}</th><td>${a.value||''}</td></tr>`).join('');
-        return html + `<tr><th style="text-align:left;">縮尺</th><td style="font-weight:bold;">${scTxt}</td></tr><tr><th style="text-align:left;">基準点</th><td style="font-size:8pt;">Lat ${lat}<br>Lon ${lon}<br>(偏角: ${dec}度)</td></tr>`;
+        let html = this.state.attributes.map(a => `<tr><th style="text-align:left;white-space:nowrap;">${Utils.escapeHTML(a.name)}</th><td>${Utils.escapeHTML(a.value||'')}</td></tr>`).join('');
+        return html + `<tr><th style="text-align:left;">縮尺</th><td style="font-weight:bold;">${Utils.escapeHTML(scTxt)}</td></tr><tr><th style="text-align:left;">基準点</th><td style="font-size:8pt;">Lat ${Utils.escapeHTML(lat)}<br>Lon ${Utils.escapeHTML(lon)}<br>(偏角: ${Utils.escapeHTML(dec)}度)</td></tr>`;
     },
 
     _buildExportHTMLAreaTable() {
@@ -991,11 +1061,15 @@ setTimeout(() => { try {
             if (scaleOption === 'auto') {
                 const fit = Math.max(0.1, Math.min(Math.max(10, conf.expW - conf.paddingX * 2) / (dW || 1), Math.max(10, conf.expH - conf.paddingY * 2) / (dH || 1)));
                 const exact = (1000 / fit) * (conf.expW / conf.w);
-                let mag = 100, sc = 100;
-                while(sc < exact) { for(let b of [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8]) { sc = b * mag; if(sc >= exact) break; } if(sc < exact) mag *= 10; }
-                expScale = (1000 / sc) * (conf.expW / conf.w); displayScaleText = `1 / ${sc.toLocaleString()}`;
+                if (!Number.isFinite(exact) || exact <= 0) {
+                    expScale = 1; displayScaleText = '1 / 1';
+                } else {
+                    let mag = 100, sc = 100;
+                    while (sc < exact && mag < 1e12) { for (let b of [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8]) { sc = b * mag; if (sc >= exact) break; } if (sc < exact) mag *= 10; }
+                    expScale = (1000 / sc) * (conf.expW / conf.w); displayScaleText = `1 / ${sc.toLocaleString()}`;
+                }
             } else {
-                const s = parseFloat(scaleOption); if (!isNaN(s) && s > 0) { expScale = (1000 / s) * (conf.expW / conf.w); displayScaleText = `1 / ${s.toLocaleString()}`; }
+                const s = parseFloat(scaleOption); if (Number.isFinite(s) && s > 0) { expScale = (1000 / s) * (conf.expW / conf.w); displayScaleText = `1 / ${s.toLocaleString()}`; }
             }
         }
         return { expScale, expOffsetX: conf.expW / 2 - cx * expScale, expOffsetY: conf.expH / 2 + cy * expScale + (scaleOption === 'auto' ? conf.shiftY : 0), displayScaleText };
@@ -1022,7 +1096,10 @@ setTimeout(() => { try {
             let d = ''; let mx=Infinity, mxx=-Infinity, my=Infinity, myy=-Infinity;
             l.points.forEach((pt, i) => { const x=ox+pt.x*scale, y=oy-pt.y*scale; uB(x,y); if(x<mx)mx=x; if(x>mxx)mxx=x; if(y<my)my=y; if(y>myy)myy=y; d += (i===0?'M':'L') + `${x} ${y} `; });
             let dash = ''; if(l.lineStyle==='dashed') dash=`stroke-dasharray="${8*uiSc},${6*uiSc}"`; else if(l.lineStyle==='dotted') dash=`stroke-dasharray="${2*uiSc},${4*uiSc}"`;
-            svg += `<path d="${d}" fill="none" stroke="${l.color||'#059669'}" stroke-width="${(l.lineWidth||2)*uiSc}" stroke-linecap="round" ${dash} transform="rotate(${-(l.rotation||0)*180/Math.PI} ${(mx+mxx)/2} ${(my+myy)/2})" />`;
+            const safeColor = Utils.sanitizeColor(l.color, '#059669');
+            const safeWidth = Utils.sanitizeFiniteNumber(l.lineWidth, 2, 1, 50) * uiSc;
+            const safeRot = -Utils.sanitizeFiniteNumber(l.rotation, 0, -100, 100) * 180 / Math.PI;
+            svg += `<path d="${d}" fill="none" stroke="${safeColor}" stroke-width="${safeWidth}" stroke-linecap="round" ${dash} transform="rotate(${safeRot} ${(mx+mxx)/2} ${(my+myy)/2})" />`;
         });
 
         if (minX === Infinity) { minX = 0; minY = 0; maxX = conf.expW; maxY = conf.expH; }
@@ -1045,7 +1122,7 @@ setTimeout(() => { try {
             if(!show) return;
             const lX = ((x + 8) / pxPerMm) - offsetMmX;
             const lY = ((y - 8) / pxPerMm) - offsetMmY;
-            html += `<div class="sub-draggable no-bg" style="position: absolute; left:${lX}mm; top:${lY}mm; transform:translate(0,-100%); font-family:sans-serif; font-size:12px; font-weight:bold; color:${this.CONFIG.colors.text}; z-index: 2; cursor: move; white-space: nowrap;">${name}</div>`;
+            html += `<div class="sub-draggable no-bg" style="position: absolute; left:${lX}mm; top:${lY}mm; transform:translate(0,-100%); font-family:sans-serif; font-size:12px; font-weight:bold; color:${this.CONFIG.colors.text}; z-index: 2; cursor: move; white-space: nowrap;">${Utils.escapeHTML(name)}</div>`;
         };
         addNodeLabel(ox, oy, fp, true);
         this.state.nodes.forEach((nd, nm) => { 
@@ -1073,13 +1150,15 @@ setTimeout(() => { try {
 
         // 3. テキスト注記
         (this.state.annotations?.texts||[]).forEach((t, i) => {
-            const fs = t.fontSize || 14;
-            const w = Utils.estimateTextWidth(t.text, fs);
+            const fs = Utils.sanitizeFiniteNumber(t.fontSize, 14, 4, 200);
+            const safeTextStr = String(t.text ?? '');
+            const w = Utils.estimateTextWidth(safeTextStr, fs);
             const cx = ox + t.x * scale, cy = oy - t.y * scale;
             const px = ((cx - w / 2) / pxPerMm) - offsetMmX;
             const py = ((cy - fs / 2) / pxPerMm) - offsetMmY;
-            const rotDeg = (t.rotation || 0) * 180 / Math.PI; 
-            html += `<div class="sub-draggable no-bg" style="position: absolute; left:${px}mm; top:${py}mm; transform:rotate(${rotDeg}deg); transform-origin: center center; font-family:sans-serif; font-size:${fs}px; font-weight:bold; color:${t.color||'#059669'}; text-shadow: 1px 1px 0 #fff, -1px -1px 0 #fff, 1px -1px 0 #fff, -1px 1px 0 #fff; z-index: 2; cursor: move; white-space: nowrap;">${t.text}</div>`;
+            const rotDeg = Utils.sanitizeFiniteNumber((t.rotation || 0) * 180 / Math.PI, 0, -36000, 36000);
+            const safeColor = Utils.sanitizeColor(t.color, '#059669');
+            html += `<div class="sub-draggable no-bg" style="position: absolute; left:${px}mm; top:${py}mm; transform:rotate(${rotDeg}deg); transform-origin: center center; font-family:sans-serif; font-size:${fs}px; font-weight:bold; color:${safeColor}; text-shadow: 1px 1px 0 #fff, -1px -1px 0 #fff, 1px -1px 0 #fff, -1px 1px 0 #fff; z-index: 2; cursor: move; white-space: nowrap;">${Utils.escapeHTML(safeTextStr)}</div>`;
         });
 
         return html;
@@ -1095,8 +1174,9 @@ setTimeout(() => { try {
 
     exportJSON(fileName) {
         const st = { tableData: this.state.tableData, attributes: this.state.attributes, annotations: this.state.annotations, settings: { lat: this.els.inputLat.value, lon: this.els.inputLon.value, declination: this.els.inputDeclination.value, magDeclinationChecked: this.els.chkMagDeclination.checked, compassAdjustmentChecked: this.els.chkCompassAdjustment.checked, convertEPtoBPChecked: this.els.chkConvertEPtoBP ? this.els.chkConvertEPtoBP.checked : true, nodeLabelInterval: this.els.selNodeLabelInterval.value }, previewImage: this.generatePreviewImage() };
-        if (!fileName) fileName = '令和8年度_育成複層林整備_山田太郎_No.10'; if (!fileName.endsWith('.json')) fileName += '.json';
-        this._downloadFile("data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(st)), fileName);
+        const safeBase = Utils.sanitizeFileName(String(fileName || '').replace(/\.json$/i, ''), '令和8年度_育成複層林整備_山田太郎_No.10');
+        const safeFileName = `${safeBase}.json`;
+        this._downloadFile("data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(st)), safeFileName);
         this.showToast('JSONファイルとして保存しました。');
     },
 
@@ -1246,8 +1326,8 @@ setTimeout(() => { try {
             this.activeMdbKashoId = res.kashoId;
             this.activeMdbKashoName = res.kashoName;
 
-            let outName = (fileName || this.activeMdbFileName || 'database.mdb').trim();
-            if (!/\.mdb$/i.test(outName)) outName += '.mdb';
+            const rawOutName = String(fileName || this.activeMdbFileName || 'database.mdb').trim().replace(/\.mdb$/i, '');
+            const outName = `${Utils.sanitizeFileName(rawOutName, 'database')}.mdb`;
             this.activeMdbFileName = outName;
 
             const blob = new Blob([res.buffer], { type: 'application/x-msaccess' });
@@ -1309,8 +1389,9 @@ setTimeout(() => { try {
         const item = this.importFilesList[index]; if (!item) return;
         this.els.btnApplyImport.disabled = false;
         
-        if (item.data.previewImage) { this.els.importPreviewImage.src = item.data.previewImage; this.els.importPreviewImage.style.display = 'inline-block'; this.els.importNoPreviewText.style.display = 'none'; } 
-        else { this.els.importPreviewImage.style.display = 'none'; this.els.importNoPreviewText.style.display = 'inline-block'; this.els.importNoPreviewText.textContent = 'プレビュー画像なし'; }
+        const safeImg = Utils.sanitizeImageDataURL(item.data.previewImage);
+        if (safeImg) { this.els.importPreviewImage.src = safeImg; this.els.importPreviewImage.style.display = 'inline-block'; this.els.importNoPreviewText.style.display = 'none'; } 
+        else { this.els.importPreviewImage.removeAttribute('src'); this.els.importPreviewImage.style.display = 'none'; this.els.importNoPreviewText.style.display = 'inline-block'; this.els.importNoPreviewText.textContent = 'プレビュー画像なし'; }
 
         let attrText = item.data.attributes ? item.data.attributes.filter(a=>a.value).map(a=>`${Utils.escapeHTML(a.name)}: ${Utils.escapeHTML(a.value)}`).join(' / ') : '';
         const titleLabel = item.sourceFileName ? '箇所名' : 'ファイル名';
@@ -1343,14 +1424,15 @@ setTimeout(() => { try {
     },
 
     applyImportData(saved) {
-        if (Array.isArray(saved.tableData)) this.state.tableData = saved.tableData;
-        if (Array.isArray(saved.attributes)) this.state.attributes = saved.attributes;
-        this.state.annotations = saved.annotations ? JSON.parse(JSON.stringify(saved.annotations)) : { texts: [], lines: [] };
-        if (saved.settings) {
-            ['lat','lon','declination'].forEach(k => { if(saved.settings[k]!==undefined) this.els['input'+k.charAt(0).toUpperCase()+k.slice(1)].value = saved.settings[k]; });
-            ['magDeclinationChecked','compassAdjustmentChecked'].forEach(k => { if(saved.settings[k]!==undefined) this.els['chk'+k.charAt(0).toUpperCase()+k.slice(1).replace('Checked','')].checked = saved.settings[k]; });
-            if(saved.settings.convertEPtoBPChecked !== undefined && this.els.chkConvertEPtoBP) this.els.chkConvertEPtoBP.checked = saved.settings.convertEPtoBPChecked;
-            if(saved.settings.nodeLabelInterval !== undefined) this.els.selNodeLabelInterval.value = saved.settings.nodeLabelInterval;
+        const clean = Utils.sanitizeSurveyData(saved);
+        if (Array.isArray(saved?.tableData)) this.state.tableData = clean.tableData;
+        if (Array.isArray(saved?.attributes)) this.state.attributes = clean.attributes;
+        this.state.annotations = clean.annotations;
+        if (clean.settings) {
+            ['lat','lon','declination'].forEach(k => { if(clean.settings[k]!==undefined) this.els['input'+k.charAt(0).toUpperCase()+k.slice(1)].value = clean.settings[k]; });
+            ['magDeclinationChecked','compassAdjustmentChecked'].forEach(k => { if(clean.settings[k]!==undefined) this.els['chk'+k.charAt(0).toUpperCase()+k.slice(1).replace('Checked','')].checked = clean.settings[k]; });
+            if(clean.settings.convertEPtoBPChecked !== undefined && this.els.chkConvertEPtoBP) this.els.chkConvertEPtoBP.checked = clean.settings.convertEPtoBPChecked;
+            if(clean.settings.nodeLabelInterval !== undefined) this.els.selNodeLabelInterval.value = clean.settings.nodeLabelInterval;
         }
         this.renderAttrTable(); this.renderTable(); this.saveToLocalStorage();
         setTimeout(() => { this.resizeCanvas(); this.updateDrawing(true); if (this.isMapMode && this.map) { this.map.invalidateSize(); this.updateMapDrawing(true); } }, 100);

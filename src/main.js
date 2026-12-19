@@ -9,6 +9,11 @@ import { mapView } from './mapView.js';
 import { exportUtils } from './exportUtils.js';
 import { parseCompassMdb } from './mdbReader.js';
 
+const MAX_JSON_FILE_BYTES = 20 * 1024 * 1024;
+const MAX_MDB_FILE_BYTES = 100 * 1024 * 1024;
+const MAX_IMPORT_FILES = 500;
+const MAX_DIR_DEPTH = 10;
+
 class CompassSurveyApp {
             constructor() {
                 this.initConfig();
@@ -103,7 +108,7 @@ class CompassSurveyApp {
                     btnModeLine: $id('btnModeLine'), btnModeErase: $id('btnModeErase'), btnZoomFit: $id('btnZoomFit'),
                     btnLoadDemo: $id('btnLoadDemo'), btnClear: $id('btnClear'), btnPasteClipboard: $id('btnPasteClipboard'),
                     btnCopyClipboard: $id('btnCopyClipboard'), btnToggleMap: $id('btnToggleMap'), btnExportGeoJSON: $id('btnExportGeoJSON'), btnExportShapefile: $id('btnExportShapefile'),
-                    btnExportHTML: $id('btnExportHTML'), btnProfile: $id('btnProfile'), chkAllProfile: $id('chkAllProfile'),
+                    btnExportHTML: $id('btnExportHTML'), btnProfile: $id('btnProfile'), btnSurvey: $id('btnSurvey'), chkAllProfile: $id('chkAllProfile'),
                     btnSaveJSON: $id('btnSaveJSON'), btnSaveMDB: $id('btnSaveMDB'), inputFileJSON: $id('inputFileJSON'), inputFileMDB: $id('inputFileMDB'),
                     btnUndo: $id('btnUndo'), btnRedo: $id('btnRedo'), chkCompassAdjustment: $id('chkCompassAdjustment'),
                     closureInfo: $id('closureInfo'), btnCopyClosureInfo: $id('btnCopyClosureInfo'),
@@ -252,7 +257,16 @@ class CompassSurveyApp {
                         };
                         localStorage.setItem('compassProfilePayload', JSON.stringify(payload));
                         localStorage.setItem('compassProfileData', tsv);
-                        window.open('profile.html', '_blank');
+                        window.open('profile.html', '_blank', 'noopener,noreferrer');
+                    });
+                }
+                if (this.els.btnSurvey) {
+                    bindClick(this.els.btnSurvey, () => {
+                        window.open(
+                            'https://docs.google.com/forms/d/e/1FAIpQLSeBDmW2RV_AWb1Lp5Xddd1UZr0pPDF-ws2TszuY-CpB7Nh99w/viewform?usp=publish-editor',
+                            '_blank',
+                            'noopener,noreferrer'
+                        );
                     });
                 }
                 if (this.els.chkAllProfile) {
@@ -393,6 +407,11 @@ class CompassSurveyApp {
                     this.els.inputTargetMdbFile.addEventListener('change', (e) => {
                         const f = e.target.files?.[0];
                         if (!f) return;
+                        if (f.size > MAX_MDB_FILE_BYTES) {
+                            this.showToast('MDBファイルサイズが大きすぎます（上限100MB）。');
+                            e.target.value = '';
+                            return;
+                        }
                         const r = new FileReader();
                         r.onload = (ev) => {
                             this.activeMdbBuffer = new Uint8Array(ev.target.result);
@@ -457,8 +476,8 @@ class CompassSurveyApp {
 
                 bindClick(this.els.btnApplyTextPrompt, () => {
                     const text = this.els.inputTextPrompt.value.trim();
-                    const color = this.els.inputTextColor.value || '#14533C';
-                    const fontSize = parseInt(this.els.inputTextSize.value, 10) || 14;
+                    const color = Utils.sanitizeColor(this.els.inputTextColor.value, '#14533C');
+                    const fontSize = Utils.sanitizeFiniteNumber(parseInt(this.els.inputTextSize.value, 10), 14, 8, 100);
                     if (document.activeElement) document.activeElement.blur();
                     this.els.textPromptModal.style.display = 'none';
                     if (this.textPromptCallback && text) this.textPromptCallback(text, color, fontSize);
@@ -589,12 +608,16 @@ class CompassSurveyApp {
                 };
                 const pushHistory = () => this.pushState();
 
-                this.els.propColor.addEventListener('input', (e) => updateProp('color', e.target.value));
+                this.els.propColor.addEventListener('input', (e) => updateProp('color', Utils.sanitizeColor(e.target.value, '#14533C')));
                 this.els.propColor.addEventListener('change', pushHistory);
-                this.els.propLineWidth.addEventListener('input', (e) => updateProp('lineWidth', parseInt(e.target.value, 10) || 2));
+                this.els.propLineWidth.addEventListener('input', (e) => updateProp('lineWidth', Utils.sanitizeFiniteNumber(parseInt(e.target.value, 10), 2, 1, 50)));
                 this.els.propLineWidth.addEventListener('change', pushHistory);
-                this.els.propLineStyle.addEventListener('change', (e) => { updateProp('lineStyle', e.target.value); pushHistory(); });
-                this.els.propFontSize.addEventListener('input', (e) => updateProp('fontSize', parseInt(e.target.value, 10) || 14));
+                this.els.propLineStyle.addEventListener('change', (e) => {
+                    const style = ['solid', 'dashed', 'dotted'].includes(e.target.value) ? e.target.value : 'solid';
+                    updateProp('lineStyle', style);
+                    pushHistory();
+                });
+                this.els.propFontSize.addEventListener('input', (e) => updateProp('fontSize', Utils.sanitizeFiniteNumber(parseInt(e.target.value, 10), 14, 8, 100)));
                 this.els.propFontSize.addEventListener('change', pushHistory);
                 bindClick(this.els.btnCloseProp, () => this._clearSelection());
                 bindClick(this.els.btnDeleteProp, () => {
@@ -624,20 +647,13 @@ class CompassSurveyApp {
                     const saved = localStorage.getItem('compassSurveyApp_State');
                     if (saved) {
                         const parsed = JSON.parse(saved);
-                        if (parsed.tableData && parsed.tableData.length > 0) {
-                            this.state.tableData = parsed.tableData;
-                            if (parsed.attributes) this.state.attributes = parsed.attributes;
-                            if (parsed.annotations) {
-                                this.state.annotations = parsed.annotations;
-                                if (this.state.annotations.texts) {
-                                    this.state.annotations.texts = this.state.annotations.texts.filter(t => !isNaN(t.x) && !isNaN(t.y));
-                                }
-                                if (this.state.annotations.lines) {
-                                    this.state.annotations.lines = this.state.annotations.lines.filter(l => l.points && l.points.every(p => !isNaN(p.x) && !isNaN(p.y)));
-                                }
-                            }
-                            
-                            const set = parsed.settings || {};
+                        const clean = Utils.sanitizeSurveyData(parsed);
+                        if (clean.tableData.length > 0) {
+                            this.state.tableData = clean.tableData;
+                            if (clean.attributes.length > 0) this.state.attributes = clean.attributes;
+                            this.state.annotations = clean.annotations;
+
+                            const set = clean.settings || {};
                             if (set.lat !== undefined) this.els.inputLat.value = set.lat;
                             if (set.lon !== undefined) this.els.inputLon.value = set.lon;
                             if (set.declination !== undefined) this.els.inputDeclination.value = set.declination;
@@ -645,7 +661,7 @@ class CompassSurveyApp {
                             if (set.compassAdjustmentChecked !== undefined) this.els.chkCompassAdjustment.checked = set.compassAdjustmentChecked;
                             if (set.convertEPtoBPChecked !== undefined && this.els.chkConvertEPtoBP) this.els.chkConvertEPtoBP.checked = set.convertEPtoBPChecked;
                             if (set.nodeLabelInterval !== undefined) this.els.selNodeLabelInterval.value = set.nodeLabelInterval;
-                            
+
                             return true;
                         }
                     }
@@ -682,17 +698,19 @@ class CompassSurveyApp {
                 const type = target.target ? target.target.type : target.type;
                 if (type === 'line' && this.state.view.movingLayer.setLatLngs) {
                     const lat0 = parseFloat(this.els.inputLat.value) || 0, lon0 = parseFloat(this.els.inputLon.value) || 0;
-                    const lonDPM = CONSTANTS.LAT_DEG_PER_METER / Math.cos(Utils.deg2rad(lat0));
+                    const lonDPM = CONSTANTS.LAT_DEG_PER_METER / Utils.safeCosLat(lat0);
                     const coords = ref.points.map(p => [lat0 + p.y * CONSTANTS.LAT_DEG_PER_METER, lon0 + p.x * lonDPM]);
                     this.state.view.movingLayer.setLatLngs(coords);
                 } else if (type === 'text' && this.state.view.movingLayer.setLatLng) {
                     const lat0 = parseFloat(this.els.inputLat.value) || 0, lon0 = parseFloat(this.els.inputLon.value) || 0;
-                    const lonDPM = CONSTANTS.LAT_DEG_PER_METER / Math.cos(Utils.deg2rad(lat0));
+                    const lonDPM = CONSTANTS.LAT_DEG_PER_METER / Utils.safeCosLat(lat0);
                     this.state.view.movingLayer.setLatLng([lat0 + ref.y * CONSTANTS.LAT_DEG_PER_METER, lon0 + ref.x * lonDPM]);
                     const icon = this.state.view.movingLayer.options.icon;
                     if (icon && icon.options) {
-                        const newSize = ref.fontSize || 14;
-                        icon.options.html = `<div style="font-size:${newSize}px;color:${ref.color || '#000'};white-space:nowrap;transform:translate(-50%,-50%) rotate(${(ref.rotation||0)*180/Math.PI}deg);">${Utils.escapeHTML(ref.text || '')}</div>`;
+                        const newSize = Utils.sanitizeFiniteNumber(ref.fontSize, 14, 4, 200);
+                        const safeColor = Utils.sanitizeColor(ref.color, '#000000');
+                        const rotDeg = Utils.sanitizeFiniteNumber(ref.rotation, 0, -100, 100) * 180 / Math.PI;
+                        icon.options.html = `<div style="font-size:${newSize}px;color:${safeColor};white-space:nowrap;transform:translate(-50%,-50%) rotate(${rotDeg}deg);">${Utils.escapeHTML(ref.text || '')}</div>`;
                         this.state.view.movingLayer.setIcon(icon);
                     }
                 }
@@ -1078,14 +1096,14 @@ class CompassSurveyApp {
                 const info = this.els.closureInfo;
                 info.style.display = 'inline-block';
                 info.classList.remove('closure-active', 'closure-muted');
-                if (totalLength === 0) { info.classList.add('closure-muted'); info.innerHTML = `（閉合誤差：- m　閉合比：-　面積：- ha　周長：- m）`; return; }
+                if (totalLength === 0) { info.classList.add('closure-muted'); info.textContent = `（閉合誤差：- m　閉合比：-　面積：- ha　周長：- m）`; return; }
                 const errDist = Math.sqrt(errorX * errorX + errorY * errorY), ratio = errDist > 0 ? totalLength / errDist : 0;
                 if (this.els.chkCompassAdjustment.checked && isClosed) {
                     info.classList.add('closure-active');
                     const polyPts = [{x: 0, y: 0}, ...this.state.points.filter(p => p.type === 'main' && p.isDraw).map(p => ({x: p.toX, y: p.toY}))];
-                    info.innerHTML = `（閉合誤差：${errDist.toFixed(3)}m　閉合比：1/${Math.round(ratio).toLocaleString()}　面積：${Utils.round4(Utils.calculatePolygonArea(polyPts) / 10000)}ha　周長：${totalLength.toFixed(1)}m）`;
+                    info.textContent = `（閉合誤差：${errDist.toFixed(3)}m　閉合比：1/${Math.round(ratio).toLocaleString()}　面積：${Utils.round4(Utils.calculatePolygonArea(polyPts) / 10000)}ha　周長：${totalLength.toFixed(1)}m）`;
                 } else {
-                    info.classList.add('closure-muted'); info.innerHTML = `（閉合誤差：- m　閉合比：-　面積：- ha　周長：- m）`;
+                    info.classList.add('closure-muted'); info.textContent = `（閉合誤差：- m　閉合比：-　面積：- ha　周長：- m）`;
                 }
             }
 
@@ -1720,7 +1738,7 @@ class CompassSurveyApp {
                         const px = offsetX + node.x * scale, py = offsetY - node.y * scale;
                         if (Math.sqrt(Math.pow(mX - px, 2) + Math.pow(mY - py, 2)) < this.CONFIG.canvas.hitRadius) { 
                             hit = true; this.els.tooltip.style.opacity = 1; this.els.tooltip.style.left = `${clientX + 15}px`; this.els.tooltip.style.top = `${clientY + 15}px`;
-                            this.els.tooltip.innerHTML = `<strong>${name}</strong><br>X: ${node.x.toFixed(2)}m<br>Y: ${node.y.toFixed(2)}m<hr style="margin:4px 0;border-color:rgba(255,255,255,0.2);"><span style="color:#9CC5B4">Lat: ${(lat0 + node.y * CONSTANTS.LAT_DEG_PER_METER).toFixed(6)}<br>Lon: ${(lon0 + node.x * lonDPM).toFixed(6)}</span>`;
+                            this.els.tooltip.innerHTML = `<strong>${Utils.escapeHTML(name)}</strong><br>X: ${node.x.toFixed(2)}m<br>Y: ${node.y.toFixed(2)}m<hr style="margin:4px 0;border-color:rgba(255,255,255,0.2);"><span style="color:#9CC5B4">Lat: ${(lat0 + node.y * CONSTANTS.LAT_DEG_PER_METER).toFixed(6)}<br>Lon: ${(lon0 + node.x * lonDPM).toFixed(6)}</span>`;
                             break;
                         }
                     }
@@ -1784,23 +1802,25 @@ class CompassSurveyApp {
 
 
 
+
             // ------------------------------------------
             // File Imports (Drag & Drop)
             // ------------------------------------------
             async handleDrop(e) {
                 e.preventDefault(); e.stopPropagation(); document.body.classList.remove('drag-active');
                 if (!e.dataTransfer) return; const targetFiles = [], items = e.dataTransfer.items;
-                if (items) { const ps = []; for(let i=0; i<items.length; i++) { const it = items[i].webkitGetAsEntry(); if (it) ps.push(this.traverseFileTree(it, targetFiles)); } await Promise.all(ps); } 
-                else if (e.dataTransfer.files) Array.from(e.dataTransfer.files).forEach(f => { if (/\.(json|mdb)$/i.test(f.name)) targetFiles.push(f); });
+                if (items) { const ps = []; for(let i=0; i<items.length; i++) { const it = items[i].webkitGetAsEntry(); if (it) ps.push(this.traverseFileTree(it, targetFiles, 0)); } await Promise.all(ps); } 
+                else if (e.dataTransfer.files) Array.from(e.dataTransfer.files).forEach(f => { if (targetFiles.length < MAX_IMPORT_FILES && /\.(json|mdb)$/i.test(f.name)) targetFiles.push(f); });
                 this.processJsonFiles(targetFiles);
             }
 
-            async traverseFileTree(item, fileList) {
-                if (item.isFile) return new Promise(res => item.file(f => { if (/\.(json|mdb)$/i.test(f.name)) fileList.push(f); res(); }));
+            async traverseFileTree(item, fileList, depth = 0) {
+                if (depth > MAX_DIR_DEPTH || fileList.length >= MAX_IMPORT_FILES) return;
+                if (item.isFile) return new Promise(res => item.file(f => { if (fileList.length < MAX_IMPORT_FILES && /\.(json|mdb)$/i.test(f.name)) fileList.push(f); res(); }));
                 else if (item.isDirectory) {
                     const reader = item.createReader();
-                    const entries = await (async () => { let all = [], ents; do { ents = await new Promise(r => reader.readEntries(r)); all = all.concat(ents); } while (ents.length > 0); return all; })();
-                    await Promise.all(entries.map(e => this.traverseFileTree(e, fileList)));
+                    const entries = await (async () => { let all = [], ents; do { ents = await new Promise(r => reader.readEntries(r)); all = all.concat(ents); } while (ents.length > 0 && all.length < MAX_IMPORT_FILES); return all; })();
+                    await Promise.all(entries.map(e => this.traverseFileTree(e, fileList, depth + 1)));
                 }
             }
 
@@ -1811,13 +1831,27 @@ class CompassSurveyApp {
                     if (this.els.inputFileMDB) this.els.inputFileMDB.value = '';
                     return;
                 }
+                const limitedFiles = targetFiles.slice(0, MAX_IMPORT_FILES).filter(file => {
+                    const isMdb = /\.mdb$/i.test(file.name);
+                    const limit = isMdb ? MAX_MDB_FILE_BYTES : MAX_JSON_FILE_BYTES;
+                    if (file.size > limit) {
+                        this.showToast(`${file.name} はサイズ上限を超えているためスキップしました。`);
+                        return false;
+                    }
+                    return true;
+                });
+                if (limitedFiles.length === 0) {
+                    if (this.els.inputFileJSON) this.els.inputFileJSON.value = '';
+                    if (this.els.inputFileMDB) this.els.inputFileMDB.value = '';
+                    return;
+                }
                 this.importFilesList = []; this.selectedImportIndex = -1; this.els.importFileList.innerHTML = '';
                 if (this.els.inputImportSearch) this.els.inputImportSearch.value = '';
                 this.els.importPreviewImage.style.display = 'none'; this.els.importNoPreviewText.style.display = 'inline-block';
                 this.els.importPreviewInfo.innerHTML = ''; this.els.btnApplyImport.disabled = true;
                 this.els.importPreviewModal.style.display = 'flex'; this.els.importNoPreviewText.textContent = '読み込み中...';
 
-                const nestedResults = await Promise.all(targetFiles.map(file => new Promise(res => {
+                const nestedResults = await Promise.all(limitedFiles.map(file => new Promise(res => {
                     const isMdb = /\.mdb$/i.test(file.name);
                     const r = new FileReader();
                     if (isMdb) {
@@ -1839,7 +1873,12 @@ class CompassSurveyApp {
                         r.onload = e => {
                             try {
                                 const s = JSON.parse(e.target.result);
-                                res((s && Array.isArray(s.tableData)) ? [{ file, name: file.name, data: s, isMdb: false }] : []);
+                                if (s && Array.isArray(s.tableData)) {
+                                    const clean = Utils.sanitizeSurveyData(s);
+                                    res([{ file, name: file.name, data: clean, isMdb: false }]);
+                                } else {
+                                    res([]);
+                                }
                             } catch (err) {
                                 res([]);
                             }

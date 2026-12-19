@@ -20,6 +20,11 @@
       name="description"
       content="コンパス測量データをGIS図面に変換するツール"
     />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://cyberjapandata.gsi.go.jp https://*.tile.openstreetmap.org; connect-src 'self' https://cyberjapandata.gsi.go.jp https://*.tile.openstreetmap.org https://fonts.googleapis.com https://fonts.gstatic.com; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';"
+    />
   </head>
   <body>
     <header class="header">
@@ -278,12 +283,6 @@
             id="btnSurvey"
             class="cmd-btn btn-sky"
             title="アンケートにご協力ください"
-            onclick="
-              window.open(
-                'https://docs.google.com/forms/d/e/1FAIpQLSeBDmW2RV_AWb1Lp5Xddd1UZr0pPDF-ws2TszuY-CpB7Nh99w/viewform?usp=publish-editor',
-                '_blank',
-              )
-            "
           >
             <svg
               viewBox="0 0 24 24"
@@ -1138,7 +1137,7 @@
             </div>
             <div class="import-preview-pane">
               <div class="import-preview-stage">
-                <img id="importPreviewImage" src="" alt="プレビュー" />
+                <img id="importPreviewImage" alt="プレビュー" />
                 <span id="importNoPreviewText">ファイルを選択してください</span>
               </div>
               <div id="importPreviewInfo"></div>

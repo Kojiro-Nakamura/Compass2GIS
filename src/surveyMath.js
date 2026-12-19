@@ -1,4 +1,4 @@
-import { Utils, CONSTANTS } from "./utils.js";
+import { $id, Utils, CONSTANTS } from "./utils.js";
 
 export const surveyMath = {
     calculateCoordinates() {
@@ -144,7 +144,7 @@ export const surveyMath = {
     _extractFaces(edges, adj) {
         const visitedHalfEdges = new Set(), allFaces = [];
         const lat0 = parseFloat(this.els.inputLat.value) || 0, lon0 = parseFloat(this.els.inputLon.value) || 0;
-        const lonDegPerMeter = CONSTANTS.LAT_DEG_PER_METER / Math.cos(Utils.deg2rad(lat0));
+        const lonDegPerMeter = CONSTANTS.LAT_DEG_PER_METER / Utils.safeCosLat(lat0);
 
         for (let [, edge] of edges) {
             for (let he of [{from: edge.u, to: edge.v}, {from: edge.v, to: edge.u}]) {

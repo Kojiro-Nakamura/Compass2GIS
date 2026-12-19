@@ -5,7 +5,7 @@ export const mapView = {
         if (this.map) return;
         const lat0 = parseFloat(this.els.inputLat.value) || 35.0, lon0 = parseFloat(this.els.inputLon.value) || 135.0;
         this.map = L.map('mapContainer', { maxZoom: 24 }).setView([lat0, lon0], 16);
-        const to = { maxNativeZoom: 18, maxZoom: 24, attribution: "<a href='https://maps.gsi.go.jp/development/ichiran.html' target='_blank'>国土地理院</a>" };
+        const to = { maxNativeZoom: 18, maxZoom: 24, attribution: "<a href='https://maps.gsi.go.jp/development/ichiran.html' target='_blank' rel='noopener noreferrer'>国土地理院</a>" };
         const std = L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png', to), photo = L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg', to), pale = L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png', to);
         std.addTo(this.map); L.control.layers({"標準地図": std, "写真（オルソ）": photo, "淡色地図": pale}).addTo(this.map);
         this.mapLayerGroup = L.featureGroup().addTo(this.map);
@@ -37,7 +37,7 @@ export const mapView = {
     _updateMapTempLine() {
         if (!this.tempLineLayer) return;
         if (this.state.interactionMode === 'line' && this.state.currentLine.length > 0) {
-            const lat0 = parseFloat(this.els.inputLat.value) || 0, lon0 = parseFloat(this.els.inputLon.value) || 0, lonDPM = CONSTANTS.LAT_DEG_PER_METER / Math.cos(Utils.deg2rad(lat0));
+            const lat0 = parseFloat(this.els.inputLat.value) || 0, lon0 = parseFloat(this.els.inputLon.value) || 0, lonDPM = CONSTANTS.LAT_DEG_PER_METER / Utils.safeCosLat(lat0);
             const latlngs = this.state.currentLine.map(pt => [lat0 + pt.y * CONSTANTS.LAT_DEG_PER_METER, lon0 + pt.x * lonDPM]);
             if (this.state.view.currentMouseInternalX !== undefined) latlngs.push([lat0 + this.state.view.currentMouseInternalY * CONSTANTS.LAT_DEG_PER_METER, lon0 + this.state.view.currentMouseInternalX * lonDPM]);
             this.tempLineLayer.setLatLngs(latlngs);
@@ -67,7 +67,7 @@ export const mapView = {
         if (!this.map || !this.mapLayerGroup) return;
         this.mapLayerGroup.clearLayers();
         const lat0 = parseFloat(this.els.inputLat.value), lon0 = parseFloat(this.els.inputLon.value); if (isNaN(lat0) || isNaN(lon0)) return;
-        const lonDPM = CONSTANTS.LAT_DEG_PER_METER / Math.cos(Utils.deg2rad(lat0));
+        const lonDPM = CONSTANTS.LAT_DEG_PER_METER / Utils.safeCosLat(lat0);
 
         this._drawMapAreas(lat0, lon0, lonDPM); this._drawMapLines(lat0, lon0, lonDPM); this._drawMapNodesAndLabels(lat0, lon0, lonDPM); this._drawMapAnnotations(lat0, lon0, lonDPM);
 
@@ -79,7 +79,7 @@ export const mapView = {
 
     _getRotLatLng(pt, cx, cy, rot) {
         const lat0 = parseFloat(this.els.inputLat.value) || 0, lon0 = parseFloat(this.els.inputLon.value) || 0;
-        const lonDPM = CONSTANTS.LAT_DEG_PER_METER / Math.cos(Utils.deg2rad(lat0));
+        const lonDPM = CONSTANTS.LAT_DEG_PER_METER / Utils.safeCosLat(lat0);
         const dx = pt.x - cx, dy = pt.y - cy, cos = Math.cos(rot), sin = Math.sin(rot);
         return [lat0 + (cy - dx * sin + dy * cos) * CONSTANTS.LAT_DEG_PER_METER, lon0 + (cx + dx * cos + dy * sin) * lonDPM];
     },
@@ -92,7 +92,7 @@ export const mapView = {
             let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
             line.points.forEach(p => { if(p.x<minX)minX=p.x; if(p.x>maxX)maxX=p.x; if(p.y<minY)minY=p.y; if(p.y>maxY)maxY=p.y; });
             const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2, coords = line.points.map(pt => this._getRotLatLng(pt, cx, cy, rot));
-            const weight = line.lineWidth || 3, color = line.color || '#14533C', isSel = selected?.type === 'line' && selected?.index === i;
+            const weight = Utils.sanitizeFiniteNumber(line.lineWidth, 3, 1, 50), color = Utils.sanitizeColor(line.color, '#14533C'), isSel = selected?.type === 'line' && selected?.index === i;
             let dashArray = null; if (line.lineStyle === 'dashed') dashArray = '8, 6'; else if (line.lineStyle === 'dotted') dashArray = '2, 4';
 
             let highlightPolyline = null, handleLine = null, cLatLng = null, handleInternalY = 0, hMarker = null, tl = null, tr = null, br = null, bl = null;
@@ -232,12 +232,15 @@ export const mapView = {
         });
 
         (this.state.annotations?.texts || []).forEach((t, i) => {
-            const bs = t.fontSize || 14;
+            const bs = Utils.sanitizeFiniteNumber(t.fontSize, 14, 4, 200);
+            const rotDeg = Utils.sanitizeFiniteNumber(t.rotation, 0, -100, 100) * 180 / Math.PI;
+            const safeColor = Utils.sanitizeColor(t.color, '#14533C');
+            const safeText = Utils.escapeHTML(t.text ?? '');
             const cx = t.x, cy = t.y; 
             const cLatLng = this._getRotLatLng({x: cx, y: cy}, cx, cy, 0), isSel = selected?.type === 'text' && selected?.index === i;
             const hlStyle = isSel ? `border: 1.5px dashed #14533C; background: rgba(20, 83, 60, 0.14); margin-left:-2px; padding:0 2px;` : '';
             
-            const marker = L.marker(cLatLng, { icon: L.divIcon({ className: 'map-annotation-label', html: `<div style="transform: rotate(${(t.rotation || 0) * 180 / Math.PI}deg) translate(-50%, -50%); transform-origin: 0 0; position: absolute; user-select: none; -webkit-user-select: none;"><div draggable="false" style="${hlStyle} color: ${t.color || '#14533C'}; font-weight: bold; font-size: ${bs}px; text-shadow: 1px 1px 0 #fff, -1px -1px 0 #fff, 1px -1px 0 #fff, -1px 1px 0 #fff; white-space: nowrap; pointer-events: auto; transition: background-color 0.1s, border 0.1s; user-select: none; -webkit-user-select: none;">${t.text}</div></div>`, iconSize: [0, 0], iconAnchor: [0, 0] }), interactive: true }).addTo(this.mapLayerGroup);
+            const marker = L.marker(cLatLng, { icon: L.divIcon({ className: 'map-annotation-label', html: `<div style="transform: rotate(${rotDeg}deg) translate(-50%, -50%); transform-origin: 0 0; position: absolute; user-select: none; -webkit-user-select: none;"><div draggable="false" style="${hlStyle} color: ${safeColor}; font-weight: bold; font-size: ${bs}px; text-shadow: 1px 1px 0 #fff, -1px -1px 0 #fff, 1px -1px 0 #fff, -1px 1px 0 #fff; white-space: nowrap; pointer-events: auto; transition: background-color 0.1s, border 0.1s; user-select: none; -webkit-user-select: none;">${safeText}</div></div>`, iconSize: [0, 0], iconAnchor: [0, 0] }), interactive: true }).addTo(this.mapLayerGroup);
             
             let handleLine = null, hMarker = null;
 
@@ -394,13 +397,13 @@ export const mapView = {
 
     _drawMapNodesAndLabels(lat0, lon0, lonDPM) {
         const fp = this._getFirstPointName(), intv = parseInt(this.els.selNodeLabelInterval.value, 10);
-        L.circleMarker([lat0, lon0], { radius: 5, fillColor: this.CONFIG.colors.startNode, color: "#ffffff", weight: 2.5, opacity: 1, fillOpacity: 1, interactive: false }).addTo(this.mapLayerGroup).bindTooltip(fp, { permanent: true, direction: 'right', className: 'map-label', offset: [5, 0] });
+        L.circleMarker([lat0, lon0], { radius: 5, fillColor: this.CONFIG.colors.startNode, color: "#ffffff", weight: 2.5, opacity: 1, fillOpacity: 1, interactive: false }).addTo(this.mapLayerGroup).bindTooltip(Utils.escapeHTML(fp), { permanent: true, direction: 'right', className: 'map-label', offset: [5, 0] });
         
         let nIdx = 1;
         this.state.nodes.forEach((node, name) => {
             if (name === fp && Math.abs(node.x) < 0.001 && Math.abs(node.y) < 0.001) return;
             const m = L.circleMarker([lat0 + node.y * CONSTANTS.LAT_DEG_PER_METER, lon0 + node.x * lonDPM], { radius: 5, fillColor: this.CONFIG.colors.normalNode, color: "#ffffff", weight: 2.5, opacity: 1, fillOpacity: 1, interactive: false }).addTo(this.mapLayerGroup);
-            if (intv === 1 || (intv > 1 && nIdx % intv === 0)) m.bindTooltip(name, { permanent: true, direction: 'right', className: 'map-label', offset: [5, 0] });
+            if (intv === 1 || (intv > 1 && nIdx % intv === 0)) m.bindTooltip(Utils.escapeHTML(name), { permanent: true, direction: 'right', className: 'map-label', offset: [5, 0] });
             nIdx++;
         });
 
